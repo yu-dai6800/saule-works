@@ -1,0 +1,2314 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>carnet — デモ版 | saule works</title>
+<style>
+  :root {
+    --bg: #FAFAF8; --surface: #FFFFFF; --surface2: #F4F2EE;
+    --border: #E8E4DC; --border2: #D4CFC4;
+    --text: #1A1814; --text2: #6B6660; --text3: #9E9890;
+    --accent: #C17B3A; --accent-bg: #FDF3E7; --accent-text: #7A4A1A;
+    --ok: #3D7A3A; --ok-bg: #EDF5EC;
+    --warn: #856A10; --warn-bg: #FDF7E3;
+    --danger: #8B2E2E; --danger-bg: #FCEAEA;
+    --mat: #3A6AC1; --mat-bg: #EDF2FC; --mat-text: #1A3A7A;
+    --tab-h: 60px; --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --radius: 12px; --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); font-family: 'Hiragino Koshi','Hiragino Sans','Yu Gothic',sans-serif; color: var(--text); font-size: 15px; }
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 16px 10px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; }
+  .header-icon { width: 34px; height: 34px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .header-title { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+  .header-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .scroll-area { overflow-y: auto; -webkit-overflow-scrolling: touch; height: calc(100vh - 56px - var(--tab-h) - var(--safe-bottom)); padding: 16px 14px calc(var(--tab-h) + var(--safe-bottom) + 16px); }
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: calc(var(--tab-h) + var(--safe-bottom)); background: var(--surface); border-top: 1px solid var(--border); display: flex; padding-bottom: var(--safe-bottom); z-index: 20; }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: none; background: none; cursor: pointer; color: var(--text3); font-size: 8px; padding: 8px 0; }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-btn.active svg { stroke-width: 2.2; }
+  .tab-page { display: none; }
+  .tab-page.active { display: block; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+  .card-title { font-size: 13px; font-weight: 700; color: var(--text2); margin-bottom: 12px; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px; }
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .metric { background: var(--surface2); border-radius: var(--radius-sm); padding: 11px 10px; text-align: center; }
+  .metric-val { font-size: 22px; font-weight: 800; line-height: 1; }
+  .metric-lbl { font-size: 10px; color: var(--text3); margin-top: 4px; line-height: 1.3; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 12px; color: var(--text2); font-weight: 600; margin-bottom: 5px; }
+  .field input, .field select { width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 16px; background: var(--bg); color: var(--text); outline: none; -webkit-appearance: none; }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 16px; border-radius: var(--radius-sm); border: none; cursor: pointer; font-size: 14px; font-weight: 700; width: 100%; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-danger-soft { background: var(--danger-bg); color: var(--danger); border: 1px solid #E8C0C0; }
+  .btn-sm { padding: 8px 12px; font-size: 13px; width: auto; border-radius: 8px; }
+  .btn-icon { width: 34px; height: 34px; padding: 0; border-radius: 8px; flex-shrink: 0; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .b-ok { background: var(--ok-bg); color: var(--ok); }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .b-out { background: var(--danger-bg); color: var(--danger); }
+  .b-mat { background: var(--mat-bg); color: var(--mat-text); }
+  .list-row { padding: 12px 0; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .list-row:last-child { border-bottom: none; }
+  .list-row-main { flex: 1; min-width: 0; }
+  .list-row-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list-row-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .bar-wrap { background: var(--surface2); border-radius: 4px; height: 7px; overflow: hidden; margin-top: 5px; }
+  .bar { height: 7px; border-radius: 4px; }
+  .alert-banner { border-radius: var(--radius-sm); padding: 11px 13px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 10px; }
+  .alert-banner-urgent { background: var(--danger-bg); border: 1px solid #E8C0C0; }
+  .alert-banner-warn { background: var(--warn-bg); border: 1px solid #EDD890; }
+  .alert-banner h4 { font-size: 13px; font-weight: 700; }
+  .alert-banner p { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .tmpl-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 13px; margin-bottom: 10px; }
+  .tmpl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+  .tmpl-name { font-size: 14px; font-weight: 700; }
+  .tmpl-supplier { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .tmpl-item-row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; border-bottom: 1px solid var(--border); color: var(--text2); }
+  .tmpl-item-row:last-child { border-bottom: none; }
+  .tmpl-total { font-size: 12px; color: var(--text3); text-align: right; margin-top: 8px; }
+  .num-block { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 12px; }
+  .num-block label { font-size: 12px; color: var(--text2); font-weight: 600; margin-bottom: 6px; display: block; }
+  .num-input-row { display: flex; align-items: center; gap: 10px; }
+  .num-input-row input { flex: 1; padding: 10px 12px; border: 1.5px solid var(--border2); border-radius: var(--radius-sm); font-size: 20px; font-weight: 700; background: var(--surface); color: var(--text); text-align: center; max-width: 130px; }
+  .num-input-row .unit { font-size: 14px; color: var(--text2); }
+  .csv-section { background: var(--surface2); border-radius: var(--radius-sm); padding: 13px; margin-bottom: 10px; }
+  .csv-section h4 { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .csv-section p { font-size: 12px; color: var(--text2); margin-bottom: 10px; line-height: 1.6; }
+  .section-lbl { font-size: 11px; font-weight: 700; color: var(--text3); letter-spacing: 0.8px; text-transform: uppercase; margin: 16px 0 8px; }
+  .section-lbl-mat { font-size: 11px; font-weight: 700; color: var(--mat); letter-spacing: 0.8px; margin: 16px 0 8px; display: flex; align-items: center; gap: 4px; }
+  .empty-state { text-align: center; padding: 32px 16px; color: var(--text3); font-size: 13px; }
+  .cost-good { color: var(--ok); font-weight: 700; }
+  .cost-warn { color: var(--warn); font-weight: 700; }
+  .cost-bad { color: var(--danger); font-weight: 700; }
+  .sheet-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; align-items: flex-end; }
+  .sheet-backdrop.open { display: flex; }
+  .sheet { background: var(--surface); border-radius: 18px 18px 0 0; padding: 20px 16px calc(20px + var(--safe-bottom)); width: 100%; max-height: 85vh; overflow-y: auto; }
+  .sheet-handle { width: 38px; height: 4px; background: var(--border2); border-radius: 4px; margin: 0 auto 16px; }
+  .sheet-title { font-size: 17px; font-weight: 800; margin-bottom: 16px; }
+  input[type=file] { display: none; }
+  .stock-inp { width: 72px; padding: 7px 8px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 15px; font-weight: 700; text-align: center; background: var(--bg); color: var(--text); }
+  .ing-cb { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+  .bulk-bar { display: none; align-items: center; justify-content: space-between; background: var(--accent-bg); border: 1px solid #EDD090; border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 10px; }
+  .bulk-bar.show { display: flex; }
+  .bulk-bar span { font-size: 13px; font-weight: 700; color: var(--accent-text); }
+  .list-row.selected { background: var(--accent-bg); border-radius: var(--radius-sm); }
+  .mat-tag { display: inline-flex; align-items: center; background: var(--mat-bg); color: var(--mat-text); border-radius: 4px; padding: 1px 5px; font-size: 10px; font-weight: 700; }
+  .calc-block { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 10px; }
+  .calc-block-title { font-size: 12px; font-weight: 700; color: var(--text2); margin-bottom: 8px; }
+  .cost-breakdown { background: var(--surface2); border-radius: var(--radius-sm); padding: 9px 12px; margin-top: 8px; font-size: 12px; color: var(--text2); }
+  .cost-breakdown-row { display: flex; justify-content: space-between; padding: 2px 0; }
+  .cost-breakdown-total { display: flex; justify-content: space-between; padding-top: 6px; margin-top: 4px; border-top: 1px solid var(--border); font-weight: 700; color: var(--text); font-size: 13px; }
+
+  /* レシピタブ */
+  .recipe-card { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden; }
+  .recipe-card-head { padding:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;cursor:pointer; }
+  .recipe-card-head h3 { font-size:15px;font-weight:700; }
+  .recipe-card-head .recipe-price { font-size:13px;color:var(--text2);margin-top:2px; }
+  .recipe-card-body { padding:0 14px 14px;border-top:1px solid var(--border);display:none; }
+  .recipe-card-body.open { display:block; }
+  .recipe-section-title { font-size:11px;font-weight:700;color:var(--text3);letter-spacing:0.8px;text-transform:uppercase;margin:12px 0 8px; }
+  .recipe-ing-row { display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px; }
+  .recipe-ing-row:last-child { border-bottom:none; }
+  .recipe-step { display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px; }
+  .recipe-step:last-child { border-bottom:none; }
+  .recipe-step-num { width:22px;height:22px;background:var(--accent);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px; }
+  .recipe-calc-box { background:var(--accent-bg);border:1px solid #EDD090;border-radius:var(--radius-sm);padding:12px;margin:12px 0; }
+  .recipe-calc-box label { font-size:12px;font-weight:700;color:var(--accent-text);margin-bottom:6px;display:block; }
+  .recipe-calc-row { display:flex;justify-content:space-between;font-size:13px;padding:3px 0; }
+  .recipe-calc-row.total { font-weight:700;border-top:1px solid #EDD090;padding-top:6px;margin-top:4px;font-size:14px; }
+  .step-add-btn { display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:8px;border:1.5px dashed var(--border2);background:none;color:var(--text3);font-size:13px;cursor:pointer;width:100%;margin-top:6px; }
+  textarea.field-textarea { width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;background:var(--bg);color:var(--text);outline:none;resize:vertical;min-height:70px;font-family:inherit; }
+  textarea.field-textarea:focus { border-color:var(--accent); }
+
+  /* 詳細ポップオーバー */
+  .detail-overlay { display:none; position:fixed; inset:0; z-index:200; }
+  .detail-overlay.open { display:block; }
+  .detail-panel { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--tab-h) + var(--safe-bottom) + 12px); width:calc(100% - 28px); max-width:480px; background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:0 8px 32px rgba(0,0,0,0.18); padding:16px; z-index:201; }
+  .detail-panel-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+  .detail-panel-name { font-size:17px; font-weight:800; }
+  .detail-panel-cat { font-size:12px; color:var(--text3); margin-top:2px; }
+  .detail-close { width:28px; height:28px; border:none; background:var(--surface2); border-radius:50%; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--text2); flex-shrink:0; }
+  .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+  .detail-cell { background:var(--surface2); border-radius:var(--radius-sm); padding:9px 11px; }
+  .detail-cell-lbl { font-size:10px; color:var(--text3); font-weight:600; letter-spacing:0.4px; margin-bottom:3px; }
+  .detail-cell-val { font-size:16px; font-weight:800; color:var(--text); }
+  .detail-cell-unit { font-size:11px; color:var(--text2); font-weight:400; }
+  .detail-bar-wrap { background:var(--surface2); border-radius:6px; height:10px; overflow:hidden; margin:4px 0 2px; }
+  .detail-bar { height:10px; border-radius:6px; transition:width 0.3s; }
+  .detail-stock-lbl { display:flex; justify-content:space-between; font-size:11px; color:var(--text3); }
+  .detail-btns { display:flex; gap:8px; margin-top:12px; }
+
+  /* カレンダー */
+  .cal-wrap { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;margin-bottom:12px;max-width:320px; }
+  .cal-header { display:flex;align-items:center;justify-content:space-between;margin-bottom:6px; }
+  .cal-title { font-size:13px;font-weight:700; }
+  .cal-nav { width:24px;height:24px;border:1px solid var(--border);background:var(--surface2);border-radius:6px;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center; }
+  .cal-grid { display:grid;grid-template-columns:repeat(7,1fr);gap:1px; }
+  .cal-dow { text-align:center;font-size:9px;font-weight:700;color:var(--text3);padding:2px 0; }
+  .cal-day { height:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:4px;font-size:11px;cursor:default;position:relative; }
+  .cal-day.has-order { background:var(--accent-bg);color:var(--accent-text);font-weight:700;cursor:pointer; }
+  .cal-day.today { outline:2px solid var(--accent);outline-offset:-2px; }
+  .cal-day.empty { opacity:0; }
+  .cal-dot { width:4px;height:4px;background:var(--accent);border-radius:50%;position:absolute;bottom:2px; }
+  /* 仕入れ履歴カード */
+  .order-card { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-bottom:8px; }
+  .order-card-head { display:flex;justify-content:space-between;align-items:flex-start;gap:8px; }
+  .order-card-name { font-size:14px;font-weight:700; }
+  .order-card-meta { font-size:12px;color:var(--text3);margin-top:2px; }
+  .order-card-price { text-align:right;flex-shrink:0; }
+  .order-card-total { font-size:15px;font-weight:800; }
+  .order-card-detail { font-size:11px;color:var(--text3);margin-top:2px; }
+
+  /* ベースレシピ選択 */
+  .base-select-wrap { background:var(--accent-bg);border:1px solid #EDD090;border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:12px; }
+  .base-select-wrap label { font-size:12px;font-weight:700;color:var(--accent-text);margin-bottom:6px;display:block; }
+  .base-select-row { display:flex;gap:8px;align-items:center; }
+  .base-select-row select { flex:1;padding:9px 10px;border:1.5px solid #EDD090;border-radius:8px;font-size:14px;background:var(--surface);color:var(--text); }
+
+  /* レシピカテゴリタブ */
+  .cat-tabs { display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch; }
+  .cat-tab { flex-shrink:0;padding:7px 14px;border-radius:20px;border:1.5px solid var(--border);background:var(--surface);font-size:13px;font-weight:600;color:var(--text2);cursor:pointer;white-space:nowrap; }
+  .cat-tab.active { background:var(--accent);color:#fff;border-color:var(--accent); }
+</style>
+</head>
+<body ontouchstart="">
+
+<div class="header">
+  <div class="header-icon">🧇</div>
+  <div>
+    <div class="header-title">carnet デモ</div>
+    <div class="header-sub">saule works — サンプルデータで動いています</div>
+  </div>
+</div>
+
+<div class="scroll-area">
+
+  <!-- ダッシュボード -->
+  <div id="page-dashboard" class="tab-page active">
+    <div id="sync-banner" style="display:none;background:var(--warn-bg);border:1px solid #EDD890;border-radius:var(--radius-sm);padding:10px 13px;margin-bottom:12px;align-items:center;justify-content:space-between;gap:10px">
+      <div>
+        <div style="font-size:13px;font-weight:700;color:var(--warn)">📴 オフラインモード</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px">データはこの端末に保存中。接続後に同期できます。</div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="syncToGAS()" style="white-space:nowrap;flex-shrink:0">🔄 今すぐ同期</button>
+    </div>
+    <div class="metrics" id="dash-metrics"></div>
+    <div class="card"><div class="card-title">⚠️ 発注アラート</div><div id="dash-alerts"></div></div>
+    <div class="card"><div class="card-title">📊 メニュー原価率</div><div id="dash-cost"></div></div>
+  </div>
+
+  <!-- 食材 -->
+  <div id="page-ingredients" class="tab-page">
+    <div class="btn-row" style="margin-bottom:10px">
+      <button class="btn btn-secondary btn-sm" onclick="openSheet('sheet-add-ing')">＋ 食材追加</button>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('csv-ing-import').click()">📥 CSV取込</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportCSV('ingredients')">📤 CSV出力</button>
+    </div>
+    <div class="bulk-bar" id="bulk-bar">
+      <span id="bulk-count">0件選択中</span>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm" onclick="clearSelection()">キャンセル</button>
+        <button class="btn btn-danger-soft btn-sm" onclick="bulkDelete()">🗑 まとめて削除</button>
+      </div>
+    </div>
+    <input type="file" id="csv-ing-import" accept=".csv" onchange="importIngredients(event)">
+    <div class="csv-section">
+      <h4>📋 CSVフォーマット</h4>
+      <p>列の順番：<strong>食材名, カテゴリ, 仕入れ金額（円）, 内容量, 単位, 在庫数, 最低在庫数, 1個あたり使用量</strong><br>仕入れ金額 ÷ 内容量 で単価を自動計算します。</p>
+      <button class="btn btn-secondary btn-sm" onclick="downloadSampleCSV()">サンプルCSVをダウンロード</button>
+    </div>
+    <div id="ing-list"></div>
+  </div>
+
+  <!-- 資材 -->
+  <div id="page-materials" class="tab-page">
+    <div class="btn-row" style="margin-bottom:10px">
+      <button class="btn btn-secondary btn-sm" onclick="openSheet('sheet-add-mat')">＋ 資材追加</button>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('csv-mat-import').click()">📥 CSV取込</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportCSV('materials')">📤 CSV出力</button>
+    </div>
+    <div class="bulk-bar" id="bulk-bar-mat">
+      <span id="bulk-count-mat">0件選択中</span>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm" onclick="clearSelectionMat()">キャンセル</button>
+        <button class="btn btn-danger-soft btn-sm" onclick="bulkDeleteMat()">🗑 まとめて削除</button>
+      </div>
+    </div>
+    <input type="file" id="csv-mat-import" accept=".csv" onchange="importMaterials(event)">
+    <div class="csv-section">
+      <h4>📋 資材CSVフォーマット</h4>
+      <p>列の順番：<strong>資材名, カテゴリ, 仕入れ金額（円）, 内容量, 単位, 在庫数, 最低在庫数, 1販売あたり使用数</strong><br>仕入れ金額 ÷ 内容量 で単価を自動計算します。</p>
+      <button class="btn btn-secondary btn-sm" onclick="downloadSampleMatCSV()">サンプルCSVをダウンロード</button>
+    </div>
+    <div id="mat-list"></div>
+  </div>
+
+  <!-- 原価 -->
+  <div id="page-recipes" class="tab-page">
+    <div class="btn-row" style="margin-bottom:12px">
+      <button class="btn btn-secondary btn-sm" onclick="openSheet('sheet-add-rec')">＋ メニュー追加</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportCSV('recipes')">📤 CSV出力</button>
+    </div>
+    <div id="rec-list"></div>
+  </div>
+
+  <!-- 在庫 -->
+  <div id="page-inventory" class="tab-page">
+    <div class="num-block">
+      <label>今日の販売予定数</label>
+      <div class="num-input-row"><input type="number" id="sim-qty" value="60" min="1" oninput="renderInventory()"><span class="unit">個</span></div>
+    </div>
+    <div class="num-block">
+      <label>ロス率</label>
+      <div class="num-input-row"><input type="number" id="sim-loss" value="5" min="0" max="50" oninput="renderInventory()"><span class="unit">%</span></div>
+    </div>
+    <div class="card"><div class="card-title">🥣 食材 仕込み必要量 &amp; 在庫</div><div id="inv-sim-list"></div></div>
+    <div class="card"><div class="card-title">📦 資材 在庫確認</div><div id="inv-mat-list"></div></div>
+    <div class="card">
+      <div class="card-title">📅 複数日シミュレーション（食材）</div>
+      <div class="num-block" style="margin-bottom:10px">
+        <label>営業日数</label>
+        <div class="num-input-row"><input type="number" id="sim-days" value="3" min="1" max="30" oninput="renderInventory()"><span class="unit">日分</span></div>
+      </div>
+      <div id="inv-multi-list"></div>
+    </div>
+    <div class="card"><div class="card-title">✏️ 在庫数を更新（食材）</div><div id="stock-edit-list"></div></div>
+    <div class="card"><div class="card-title">✏️ 在庫数を更新（資材）</div><div id="stock-mat-edit-list"></div></div>
+  </div>
+
+  <!-- 仕入れ -->
+  <div id="page-orders" class="tab-page">
+    <div class="btn-row" style="margin-bottom:12px">
+      <button class="btn btn-primary btn-sm" onclick="openAddOrderSheet()">＋ 仕入れ記録</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportCSV('orders')">📤 CSV出力</button>
+    </div>
+    <!-- カレンダー -->
+    <div class="cal-wrap">
+      <div class="cal-header">
+        <button class="cal-nav" onclick="calPrev()">‹</button>
+        <div class="cal-title" id="cal-title"></div>
+        <button class="cal-nav" onclick="calNext()">›</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+    </div>
+    <!-- カレンダー選択日の詳細 -->
+    <div id="cal-day-detail" style="display:none;background:var(--accent-bg);border:1px solid #EDD090;border-radius:var(--radius-sm);padding:10px 13px;margin-bottom:12px">
+      <div id="cal-day-detail-content"></div>
+    </div>
+    <!-- テンプレート（折りたたみ） -->
+    <div style="margin-bottom:8px">
+      <button onclick="toggleTmplSection()" style="display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;padding:4px 0;cursor:pointer">
+        <span class="section-lbl" style="margin:0">発注テンプレート</span>
+        <span id="tmpl-toggle-icon" style="color:var(--text3);font-size:14px">▼</span>
+      </button>
+    </div>
+    <div id="tmpl-section">
+      <div id="tmpl-list"></div>
+      <button class="btn btn-secondary" style="margin-bottom:16px" onclick="openSheet('sheet-add-tmpl')">＋ テンプレート作成</button>
+    </div>
+    <div class="section-lbl">仕入れ履歴</div>
+    <div id="order-list"></div>
+  </div>
+
+
+  <!-- レシピ -->
+  <div id="page-recipe" class="tab-page">
+    <div class="btn-row" style="margin-bottom:10px">
+      <button class="btn btn-secondary btn-sm" onclick="openAddRecipeSheet()">＋ レシピ追加</button>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('csv-recipe-import').click()">📥 CSV取込</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportRecipeCSV()">📤 CSV出力</button>
+    </div>
+    <input type="file" id="csv-recipe-import" accept=".csv" onchange="importRecipeCSV(event)">
+    <!-- カテゴリフィルター -->
+    <div class="cat-tabs" id="recipe-cat-tabs"></div>
+    <div class="csv-section">
+      <h4>📋 レシピCSVフォーマット</h4>
+      <p>列の順番：<strong>メニュー名, 販売価格, メモ, 食材名1, 使用量1, 食材名2, 使用量2 ...（最大10食材）, ----, 手順1, 手順2 ...（最大10手順）</strong><br>
+      食材名はマスタの名前と一致させてください。区切り列に「----」を入れると手順の開始です。</p>
+      <button class="btn btn-secondary btn-sm" onclick="downloadSampleRecipeCSV()">サンプルCSVをダウンロード</button>
+    </div>
+    <div id="recipe-list"></div>
+  </div>
+
+  <!-- 売上 -->
+  <div id="page-sales" class="tab-page">
+    <div class="btn-row" style="margin-bottom:10px">
+      <button class="btn btn-secondary btn-sm" onclick="openSheet('sheet-add-sale')">＋ 手動で記録</button>
+      <button class="btn btn-secondary btn-sm" onclick="document.getElementById('csv-square-import').click()">📥 Square CSV取込</button>
+      <button class="btn btn-secondary btn-sm" onclick="exportCSV('sales')">📤 CSV出力</button>
+    </div>
+    <input type="file" id="csv-square-import" accept=".csv" onchange="importSquareCSV(event)">
+    <div class="csv-section">
+      <h4>📋 Square CSV取込について</h4>
+      <p>Squareの管理画面 →「レポート」→「売上サマリー」または「品目別売上」からCSVをエクスポートして取込んでください。<br>取込むとメニュー名を照合して<strong>食材・資材の在庫を自動減算</strong>します。</p>
+      <div style="font-size:11px;color:var(--text3);margin-top:4px">※ アプリのメニュー名とSquareの商品名が一致している必要があります</div>
+    </div>
+    <div id="sales-daily"></div>
+    <div id="sales-list"></div>
+  </div>
+
+</div>
+
+<!-- ボトムナビ -->
+<div class="bottom-nav" id="bottom-nav">
+  <button class="nav-btn active" data-tab="dashboard">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>ホーム
+  </button>
+  <button class="nav-btn" data-tab="ingredients">
+    <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>食材
+  </button>
+  <button class="nav-btn" data-tab="materials">
+    <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>資材
+  </button>
+  <button class="nav-btn" data-tab="recipe">
+    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>レシピ
+  </button>
+  <button class="nav-btn" data-tab="recipes">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>原価
+  </button>
+  <button class="nav-btn" data-tab="inventory">
+    <svg viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 3v4M8 3v4M12 11v4m-2-2h4"/></svg>在庫
+  </button>
+  <button class="nav-btn" data-tab="sales">
+    <svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>売上
+  </button>
+  <button class="nav-btn" data-tab="orders">
+    <svg viewBox="0 0 24 24"><path d="M5 12h14M5 6h14M5 18h9"/><path d="M17 16l3 3-3 3"/></svg>仕入れ
+  </button>
+</div>
+
+<!-- シート：食材編集 -->
+<div class="sheet-backdrop" id="sheet-edit-ing">
+  <div class="sheet">
+    <div class="sheet-handle"></div><div class="sheet-title">食材を編集</div>
+    <input type="hidden" id="edit-ing-id">
+    <div class="field"><label>食材名</label><input type="text" id="edit-ing-name"></div>
+    <div class="field-row">
+      <div class="field"><label>カテゴリ</label><select id="edit-ing-cat"><option>野菜・果物</option><option>肉・魚</option><option>乳製品</option><option>粉・砂糖</option><option>調味料</option><option>飲料</option><option>その他</option></select></div>
+      <div class="field"><label>単位</label><select id="edit-ing-unit"><option>g</option><option>kg</option><option>ml</option><option>L</option><option>個</option><option>本</option><option>枚</option></select></div>
+    </div>
+    <div class="calc-block"><div class="calc-block-title">仕入れ情報（1ロット分）</div>
+      <div class="field-row">
+        <div class="field"><label>仕入れ金額（円/ロット）</label><input type="number" id="edit-ing-cost" placeholder="例：198" oninput="calcPrice('edit-ing')"></div>
+        <div class="field"><label>内容量（1ロットあたり）</label><input type="number" id="edit-ing-volume" placeholder="例：1000" oninput="calcPrice('edit-ing')"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+        <span style="font-size:12px;color:var(--text2)">単価（円/単位）=</span>
+        <span id="edit-ing-price-preview" style="font-size:16px;font-weight:700;color:var(--accent)">—</span>
+        <input type="hidden" id="edit-ing-price" value="0">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>1個あたり使用量</label><input type="number" id="edit-ing-usage" step="0.1"></div>
+      <div class="field"><label>在庫数</label><input type="number" id="edit-ing-stock"></div>
+    </div>
+    <div class="field"><label>最低在庫数</label><input type="number" id="edit-ing-min"></div>
+    <button class="btn btn-primary" onclick="saveEditIngredient()">保存する</button>
+  </div>
+</div>
+
+<!-- シート：食材追加 -->
+<div class="sheet-backdrop" id="sheet-add-ing">
+  <div class="sheet">
+    <div class="sheet-handle"></div><div class="sheet-title">食材を追加</div>
+    <div class="field"><label>食材名</label><input type="text" id="ing-name" placeholder="例：牛乳"></div>
+    <div class="field-row">
+      <div class="field"><label>カテゴリ</label><select id="ing-cat"><option>野菜・果物</option><option>肉・魚</option><option>乳製品</option><option>粉・砂糖</option><option>調味料</option><option>飲料</option><option>その他</option></select></div>
+      <div class="field"><label>単位</label><select id="ing-unit"><option>g</option><option>kg</option><option>ml</option><option>L</option><option>個</option><option>本</option><option>枚</option></select></div>
+    </div>
+    <div class="calc-block"><div class="calc-block-title">仕入れ情報（1ロット分）</div>
+      <div class="field-row">
+        <div class="field"><label>仕入れ金額（円/ロット）</label><input type="number" id="ing-cost" placeholder="例：198" oninput="calcPrice('ing')"></div>
+        <div class="field"><label>内容量（1ロットあたり）</label><input type="number" id="ing-volume" placeholder="例：1000" oninput="calcPrice('ing')"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+        <span style="font-size:12px;color:var(--text2)">単価（円/単位）=</span>
+        <span id="ing-price-preview" style="font-size:16px;font-weight:700;color:var(--accent)">—</span>
+        <input type="hidden" id="ing-price" value="0">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>1個あたり使用量</label><input type="number" id="ing-usage" placeholder="例：40" step="0.1"></div>
+      <div class="field"><label>在庫数</label><input type="number" id="ing-stock" placeholder="例：1000"></div>
+    </div>
+    <div class="field"><label>最低在庫数</label><input type="number" id="ing-min" placeholder="例：500"></div>
+    <button class="btn btn-primary" onclick="addIngredient()">追加する</button>
+  </div>
+</div>
+
+<!-- シート：資材追加 -->
+<div class="sheet-backdrop" id="sheet-add-mat">
+  <div class="sheet">
+    <div class="sheet-handle"></div><div class="sheet-title">資材を追加</div>
+    <div class="field"><label>資材名</label><input type="text" id="mat-name" placeholder="例：テイクアウト袋"></div>
+    <div class="field-row">
+      <div class="field"><label>カテゴリ</label><select id="mat-cat"><option>包材</option><option>容器・カップ</option><option>カトラリー</option><option>紙類</option><option>清掃用品</option><option>その他</option></select></div>
+      <div class="field"><label>単位</label><select id="mat-unit"><option>枚</option><option>個</option><option>本</option><option>袋</option><option>箱</option><option>ロール</option></select></div>
+    </div>
+    <div class="calc-block"><div class="calc-block-title">仕入れ情報（1ロット分）</div>
+      <div class="field-row">
+        <div class="field"><label>仕入れ金額（円/ロット）</label><input type="number" id="mat-cost" placeholder="例：500" oninput="calcPrice('mat')"></div>
+        <div class="field"><label>内容量（1ロットあたり）</label><input type="number" id="mat-volume" placeholder="例：100" oninput="calcPrice('mat')"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+        <span style="font-size:12px;color:var(--text2)">単価（円/単位）=</span>
+        <span id="mat-price-preview" style="font-size:16px;font-weight:700;color:var(--accent)">—</span>
+        <input type="hidden" id="mat-price" value="0">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>1販売あたり使用数</label><input type="number" id="mat-usage" placeholder="例：1" step="0.1"></div>
+      <div class="field"><label>在庫数</label><input type="number" id="mat-stock" placeholder="例：200"></div>
+    </div>
+    <div class="field"><label>最低在庫数</label><input type="number" id="mat-min" placeholder="例：50"></div>
+    <button class="btn btn-primary" onclick="addMaterial()">追加する</button>
+  </div>
+</div>
+
+<!-- シート：資材編集 -->
+<div class="sheet-backdrop" id="sheet-edit-mat">
+  <div class="sheet">
+    <div class="sheet-handle"></div><div class="sheet-title">資材を編集</div>
+    <input type="hidden" id="edit-mat-id">
+    <div class="field"><label>資材名</label><input type="text" id="edit-mat-name"></div>
+    <div class="field-row">
+      <div class="field"><label>カテゴリ</label><select id="edit-mat-cat"><option>包材</option><option>容器・カップ</option><option>カトラリー</option><option>紙類</option><option>清掃用品</option><option>その他</option></select></div>
+      <div class="field"><label>単位</label><select id="edit-mat-unit"><option>枚</option><option>個</option><option>本</option><option>袋</option><option>箱</option><option>ロール</option></select></div>
+    </div>
+    <div class="calc-block"><div class="calc-block-title">仕入れ情報（1ロット分）</div>
+      <div class="field-row">
+        <div class="field"><label>仕入れ金額（円/ロット）</label><input type="number" id="edit-mat-cost" placeholder="例：500" oninput="calcPrice('edit-mat')"></div>
+        <div class="field"><label>内容量（1ロットあたり）</label><input type="number" id="edit-mat-volume" placeholder="例：100" oninput="calcPrice('edit-mat')"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+        <span style="font-size:12px;color:var(--text2)">単価（円/単位）=</span>
+        <span id="edit-mat-price-preview" style="font-size:16px;font-weight:700;color:var(--accent)">—</span>
+        <input type="hidden" id="edit-mat-price" value="0">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>1販売あたり使用数</label><input type="number" id="edit-mat-usage" step="0.1"></div>
+      <div class="field"><label>在庫数</label><input type="number" id="edit-mat-stock"></div>
+    </div>
+    <div class="field"><label>最低在庫数</label><input type="number" id="edit-mat-min"></div>
+    <button class="btn btn-primary" onclick="saveEditMaterial()">保存する</button>
+  </div>
+</div>
+
+<!-- シート：メニュー追加 -->
+<div class="sheet-backdrop" id="sheet-add-rec">
+  <div class="sheet">
+    <div class="sheet-handle"></div><div class="sheet-title">メニューを追加</div>
+    <div class="field"><label>メニュー名</label><input type="text" id="rec-name" placeholder="例：プレーンワッフル"></div>
+    <div class="field"><label>販売価格（円）</label><input type="number" id="rec-price" placeholder="例：480"></div>
+    <div class="section-lbl">使用食材</div>
+    <div id="rec-ing-rows"></div>
+    <button class="btn btn-secondary" style="margin-bottom:12px" onclick="addRecipeRow()">＋ 食材を追加</button>
+    <div class="section-lbl-mat">📦 使用資材</div>
+    <div id="rec-mat-rows"></div>
+    <button class="btn btn-secondary" style="margin-bottom:12px" onclick="addRecipeMatRow()">＋ 資材を追加</button>
+    <button class="btn btn-primary" onclick="addRecipe()">登録する</button>
+  </div>
+</div>
+
+<!-- シート：仕入れ記録 -->
+<div class="sheet-backdrop" id="sheet-add-order">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="ord-sheet-title">仕入れを記録</div>
+    <input type="hidden" id="ord-edit-id" value="">
+    <div class="field"><label>日付</label><input type="date" id="ord-date"></div>
+    <div class="field"><label>種別</label><select id="ord-type" onchange="refreshOrdSelect()"><option value="ingredient">食材</option><option value="material">資材</option></select></div>
+    <div class="field"><label>品目</label><select id="ord-ing" onchange="refreshOrdLotInfo()"></select></div>
+    <!-- ロット情報表示 -->
+    <div id="ord-lot-info" style="background:var(--surface2);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;font-size:13px;display:none">
+      <div style="font-weight:700;margin-bottom:4px">マスタ登録情報</div>
+      <div id="ord-lot-detail" style="color:var(--text2)"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>ロット数（何ロット仕入れ）</label><input type="number" id="ord-lots" placeholder="例：3" min="1" step="1" oninput="refreshOrdTotal()"></div>
+      <div class="field"><label>仕入れ金額（円/ロット）</label><input type="number" id="ord-cost-per-lot" placeholder="マスタ参照" step="1" oninput="refreshOrdTotal()"></div>
+    </div>
+    <!-- 合計プレビュー -->
+    <div id="ord-total-preview" style="background:var(--accent-bg);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;display:none">
+      <div id="ord-total-detail" style="font-size:13px;color:var(--accent-text)"></div>
+    </div>
+    <div class="field"><label>仕入れ先</label><input type="text" id="ord-supplier" placeholder="例：○○食材店" list="supplier-list"></div>
+    <datalist id="supplier-list"></datalist>
+    <div class="field"><label>メモ</label><input type="text" id="ord-memo" placeholder="例：価格改定・特売など"></div>
+    <button class="btn btn-primary" id="ord-submit-btn" onclick="submitOrder()">記録して在庫に加算</button>
+  </div>
+</div>
+
+<!-- シート：仕入れ編集 -->
+<div class="sheet-backdrop" id="sheet-edit-order">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">仕入れを編集</div>
+    <input type="hidden" id="edit-ord-id">
+    <div class="field"><label>日付</label><input type="date" id="edit-ord-date"></div>
+    <div class="field"><label>仕入れ金額（円/ロット）</label><input type="number" id="edit-ord-cost" step="1"></div>
+    <div class="field"><label>ロット数</label><input type="number" id="edit-ord-lots" step="1" min="1"></div>
+    <div class="field"><label>仕入れ先</label><input type="text" id="edit-ord-supplier" list="supplier-list2"></div>
+    <datalist id="supplier-list2"></datalist>
+    <div class="field"><label>メモ</label><input type="text" id="edit-ord-memo"></div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:12px">※ 品目・種別は変更できません。在庫数は手動で在庫タブから調整してください。</div>
+    <button class="btn btn-primary" onclick="saveEditOrder()">保存する</button>
+  </div>
+</div>
+
+<!-- シート：テンプレート作成 -->
+<div class="sheet-backdrop" id="sheet-add-tmpl">
+  <div class="sheet">
+    <div class="sheet-handle"></div><div class="sheet-title">テンプレートを作成</div>
+    <div class="field"><label>テンプレート名</label><input type="text" id="tmpl-name" placeholder="例：毎週月曜の定番発注"></div>
+    <div class="field"><label>仕入れ先</label><input type="text" id="tmpl-supplier" placeholder="例：○○食材店"></div>
+    <div class="section-lbl">発注品目（食材）</div>
+    <div id="tmpl-rows"></div>
+    <button class="btn btn-secondary" style="margin-bottom:12px" onclick="addTmplRow()">＋ 食材を追加</button>
+    <div class="section-lbl-mat">📦 発注品目（資材）</div>
+    <div id="tmpl-mat-rows"></div>
+    <button class="btn btn-secondary" style="margin-bottom:12px" onclick="addTmplMatRow()">＋ 資材を追加</button>
+    <button class="btn btn-primary" onclick="saveTemplate()">保存する</button>
+  </div>
+</div>
+
+
+<!-- シート：レシピ追加・編集 -->
+<div class="sheet-backdrop" id="sheet-add-recipe">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="recipe-sheet-title">レシピを追加</div>
+    <input type="hidden" id="recipe-edit-id" value="">
+    <div class="field"><label>メニュー名</label><input type="text" id="recipe-menu-name" placeholder="例：プレーンワッフル"></div>
+    <div class="field-row">
+      <div class="field"><label>販売価格（円）</label><input type="number" id="recipe-price" placeholder="例：480"></div>
+      <div class="field"><label>カテゴリ</label><select id="recipe-category">
+        <option value="フード">🧇 フード</option>
+        <option value="ドリンク">☕ ドリンク</option>
+        <option value="その他">その他</option>
+      </select></div>
+    </div>
+    <div class="field"><label>メモ（アレルギー・保存方法など）</label><textarea class="field-textarea" id="recipe-note" placeholder="例：乳製品含む。常温保存3時間まで。"></textarea></div>
+
+    <!-- ベースレシピ読み込み -->
+    <div class="base-select-wrap" id="base-select-wrap">
+      <label>📋 ベースレシピから読み込む</label>
+      <div class="base-select-row">
+        <select id="base-recipe-select">
+          <option value="">— 選択してください —</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="loadBaseRecipe()" style="white-space:nowrap;flex-shrink:0">読み込む</button>
+      </div>
+      <div style="font-size:11px;color:var(--accent-text);margin-top:5px">読み込むと現在の食材・資材・手順が上書きされます</div>
+    </div>
+
+    <div class="section-lbl" style="margin-top:14px">🥣 使用食材</div>
+    <div id="recipe-ing-rows-s"></div>
+    <button class="btn btn-secondary btn-sm" style="margin-bottom:4px;margin-top:6px" onclick="addRecipeSheetIngRow()">＋ 食材を追加</button>
+
+    <div class="section-lbl-mat" style="margin-top:10px">📦 使用資材</div>
+    <div id="recipe-mat-rows-s"></div>
+    <button class="btn btn-secondary btn-sm" style="margin-bottom:4px;margin-top:6px" onclick="addRecipeSheetMatRow()">＋ 資材を追加</button>
+
+    <div class="section-lbl" style="margin-top:14px">📋 作り方の手順</div>
+    <div id="recipe-steps-rows"></div>
+    <button class="step-add-btn" onclick="addRecipeStepRow()">＋ 手順を追加</button>
+
+    <button class="btn btn-primary" style="margin-top:16px" onclick="saveRecipeCard()">保存する</button>
+  </div>
+</div>
+
+<!-- 詳細ポップオーバー -->
+<div class="detail-overlay" id="detail-overlay" onclick="closeDetail()"></div>
+<div class="detail-panel" id="detail-panel" style="display:none"></div>
+
+<!-- シート：売上手動入力 -->
+<div class="sheet-backdrop" id="sheet-add-sale">
+  <div class="sheet">
+    <div class="sheet-handle"></div><div class="sheet-title">売上を記録</div>
+    <div class="field"><label>日付</label><input type="date" id="sale-date"></div>
+    <div class="field"><label>メニュー</label><select id="sale-menu"></select></div>
+    <div class="field"><label>販売数</label><input type="number" id="sale-qty" placeholder="例：10" min="1"></div>
+    <div id="sale-cost-preview" style="background:var(--surface2);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:12px;font-size:13px;color:var(--text2);display:none"></div>
+    <button class="btn btn-primary" onclick="addSale()">記録して在庫を減らす</button>
+  </div>
+</div>
+
+<script>
+const GAS_URL='https://script.google.com/macros/s/AKfycbx_bPQ3nxu4TzzYQCpea0ZivIIKMjQdgnZi__F6bKaeBZ8XVmeq9jFRaowV1QB4k3Ux/exec';
+let useLocal=true; // DEMOモード: 常にローカル動作
+
+function getIng(id){return ingredients.find(i=>i.id===id)||{};}
+function getMat(id){return materials.find(m=>m.id===id)||{};}
+function gv(id,def){const v=parseFloat(document.getElementById(id)?.value);return isNaN(v)?def:v;}
+
+function showLoading(msg='保存中...'){
+  let el=document.getElementById('loading-toast');
+  if(!el){el=document.createElement('div');el.id='loading-toast';el.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#1A1814;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:700;z-index:999;pointer-events:none';document.body.appendChild(el);}
+  el.textContent=msg;el.style.display='block';
+}
+function hideLoading(){const el=document.getElementById('loading-toast');if(el)el.style.display='none';}
+function showToast(msg,ok=true){
+  let el=document.getElementById('loading-toast');
+  if(!el){el=document.createElement('div');el.id='loading-toast';el.style.cssText='position:fixed;top:70px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:20px;font-size:13px;font-weight:700;z-index:999;pointer-events:none';document.body.appendChild(el);}
+  el.style.background=ok?'#3D7A3A':'#8B2E2E';el.style.color='#fff';
+  el.textContent=msg;el.style.display='block';
+  setTimeout(()=>el.style.display='none',2000);
+}
+
+async function gasPost(sheet,data){
+  if(useLocal)return null;
+  const res=await fetch(GAS_URL,{method:'POST',body:JSON.stringify({sheet,action:'overwrite',data})});
+  return res.json();
+}
+async function gasGet(sheet){
+  if(useLocal)return null;
+  const res=await fetch(`${GAS_URL}?sheet=${sheet}`);
+  return res.json();
+}
+const LS={ing:'wf_ingredients',mat:'wf_materials',rec:'wf_recipes',ord:'wf_orders',tmpl:'wf_templates',sales:'wf_sales',rc:'wf_recipe_cards'};
+function lsGet(key){try{const v=localStorage.getItem(key);return v?JSON.parse(v):null;}catch(e){return null;}}
+function lsSet(key,val){try{localStorage.setItem(key,JSON.stringify(val));}catch(e){}}
+
+// シリアライズ
+function ingToRows(arr){const h=['id','name','cat','unit','price','usagePerUnit','stock','minStock','volume','lotCost'];return[h,...arr.map(i=>h.map(k=>i[k]??''))];}
+function rowsToIng(rows){if(!rows||rows.length<2)return[];const h=rows[0];return rows.slice(1).filter(r=>r[1]).map(r=>{const o={};h.forEach((k,i)=>o[k]=r[i]);o.id=parseInt(o.id)||0;o.price=parseFloat(o.price)||0;o.usagePerUnit=parseFloat(o.usagePerUnit)||0;o.stock=parseFloat(o.stock)||0;o.minStock=parseFloat(o.minStock)||0;o.volume=parseFloat(o.volume)||0;o.lotCost=parseFloat(o.lotCost)||0;return o;});}
+function matToRows(arr){const h=['id','name','cat','unit','price','usagePerUnit','stock','minStock','volume','lotCost'];return[h,...arr.map(m=>h.map(k=>m[k]??''))];}
+function rowsToMat(rows){if(!rows||rows.length<2)return[];const h=rows[0];return rows.slice(1).filter(r=>r[1]).map(r=>{const o={};h.forEach((k,i)=>o[k]=r[i]);o.id=parseInt(o.id)||0;o.price=parseFloat(o.price)||0;o.usagePerUnit=parseFloat(o.usagePerUnit)||0;o.stock=parseFloat(o.stock)||0;o.minStock=parseFloat(o.minStock)||0;o.volume=parseFloat(o.volume)||0;o.lotCost=parseFloat(o.lotCost)||0;return o;});}
+function recToRows(arr){const h=['id','name','price','itemsJson','matItemsJson'];return[h,...arr.map(r=>[r.id,r.name,r.price,JSON.stringify(r.items),JSON.stringify(r.matItems||[])])];}
+function rowsToRec(rows){if(!rows||rows.length<2)return[];return rows.slice(1).filter(r=>r[1]).map(r=>({id:parseInt(r[0])||0,name:r[1],price:parseFloat(r[2])||0,items:JSON.parse(r[3]||'[]'),matItems:JSON.parse(r[4]||'[]')}));}
+
+function rcToRows(arr){const h=['id','menuName','price','note','ingsJson','matsJson','stepsJson','cat'];return[h,...arr.map(r=>[r.id,r.menuName,r.price,r.note||'',JSON.stringify(r.ings||[]),JSON.stringify(r.mats||[]),JSON.stringify(r.steps||[]),r.cat||'フード'])];}
+function rowsToRc(rows){if(!rows||rows.length<2)return[];const h=rows[0];return rows.slice(1).filter(r=>r[1]).map(r=>({id:parseInt(r[0])||0,menuName:r[1],price:parseFloat(r[2])||0,note:r[3]||'',ings:JSON.parse(r[4]||'[]'),mats:JSON.parse(r[5]||'[]'),steps:JSON.parse(r[6]||'[]'),cat:r[7]||'フード'}));}
+
+function salesToRows(arr){const h=['id','date','menuName','qty','revenue','ingCost','matCost'];return[h,...arr.map(s=>h.map(k=>s[k]??''))];}
+function rowsToSales(rows){if(!rows||rows.length<2)return[];const h=rows[0];return rows.slice(1).filter(r=>r[0]).map(r=>{const o={};h.forEach((k,i)=>o[k]=r[i]);o.id=parseInt(o.id)||0;o.qty=parseFloat(o.qty)||0;o.revenue=parseFloat(o.revenue)||0;o.ingCost=parseFloat(o.ingCost)||0;o.matCost=parseFloat(o.matCost)||0;return o;});}
+function ordToRows(arr){const h=['id','date','type','itemId','qty','price','supplier','lots','costPerLot','memo'];return[h,...arr.map(o=>h.map(k=>o[k]??''))];}
+function rowsToOrd(rows){if(!rows||rows.length<2)return[];const h=rows[0];return rows.slice(1).filter(r=>r[0]).map(r=>{const o={};h.forEach((k,i)=>o[k]=r[i]);o.id=parseInt(o.id)||0;o.qty=parseFloat(o.qty)||0;o.price=parseFloat(o.price)||0;o.lots=parseFloat(o.lots)||1;o.costPerLot=parseFloat(o.costPerLot)||0;o.memo=o.memo||'';return o;});}
+function tmplToRows(arr){const h=['id','name','supplier','itemsJson','matItemsJson'];return[h,...arr.map(t=>[t.id,t.name,t.supplier,JSON.stringify(t.items),JSON.stringify(t.matItems||[])])];}
+function rowsToTmpl(rows){if(!rows||rows.length<2)return[];return rows.slice(1).filter(r=>r[1]).map(r=>({id:parseInt(r[0])||0,name:r[1],supplier:r[2]||'',items:JSON.parse(r[3]||'[]'),matItems:JSON.parse(r[4]||'[]')}));}
+
+// 保存
+async function save(){
+  lsSet(LS.ing,ingredients);
+  if(useLocal){showToast('保存しました（ローカル）✓');return;}
+  showLoading('食材を保存中...');
+  try{await gasPost('食材',ingToRows(ingredients));showToast('保存しました ✓');}
+  catch(e){showToast('ローカルに保存しました',true);}
+  finally{hideLoading();}
+}
+async function saveMat(){
+  lsSet(LS.mat,materials);
+  if(useLocal){showToast('保存しました（ローカル）✓');return;}
+  showLoading('資材を保存中...');
+  try{await gasPost('資材',matToRows(materials));showToast('保存しました ✓');}
+  catch(e){showToast('ローカルに保存しました',true);}
+  finally{hideLoading();}
+}
+async function saveRec(){
+  lsSet(LS.rec,recipes);
+  if(useLocal){showToast('保存しました（ローカル）✓');return;}
+  showLoading('レシピを保存中...');
+  try{await gasPost('レシピ',recToRows(recipes));showToast('保存しました ✓');}
+  catch(e){showToast('ローカルに保存しました',true);}
+  finally{hideLoading();}
+}
+async function saveOrd(){
+  lsSet(LS.ord,orders);
+  if(useLocal){showToast('保存しました（ローカル）✓');return;}
+  showLoading('仕入れを保存中...');
+  try{await gasPost('仕入れ',ordToRows(orders));showToast('保存しました ✓');}
+  catch(e){showToast('ローカルに保存しました',true);}
+  finally{hideLoading();}
+}
+
+async function saveRecipeCards(){
+  lsSet(LS.rc,recipeCards);
+  if(useLocal)return;
+  showLoading('レシピを保存中...');
+  try{await gasPost('レシピカード',rcToRows(recipeCards));showToast('保存しました ✓');}
+  catch(e){showToast('ローカルに保存しました',true);}
+  finally{hideLoading();}
+}
+async function saveSales(){
+  lsSet(LS.sales,sales);
+  if(useLocal)return;
+  showLoading('売上を保存中...');
+  try{await gasPost('売上',salesToRows(sales));showToast('保存しました ✓');}
+  catch(e){showToast('ローカルに保存しました',true);}
+  finally{hideLoading();}
+}
+async function saveTmpl(){
+  lsSet(LS.tmpl,templates);
+  if(useLocal){showToast('保存しました（ローカル）✓');return;}
+  showLoading('テンプレートを保存中...');
+  try{await gasPost('テンプレート',tmplToRows(templates));showToast('保存しました ✓');}
+  catch(e){showToast('ローカルに保存しました',true);}
+  finally{hideLoading();}
+}
+
+// ナビ
+function switchTab(name,btn){
+  document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const page=document.getElementById('page-'+name);
+  if(page) page.classList.add('active');
+  if(btn) btn.classList.add('active');
+  render();
+}
+
+// ナビのイベント登録（onclick属性不使用 - Android対策）
+function setupNavListeners(){
+  document.querySelectorAll('.nav-btn[data-tab]').forEach(btn=>{
+    ['click','touchend'].forEach(evtName=>{
+      btn.addEventListener(evtName, function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        switchTab(this.dataset.tab, this);
+      }, {passive:false});
+    });
+  });
+}
+
+// シート
+function openSheet(id){
+  const el=document.getElementById(id);
+  if(el) el.classList.add('open');
+  refreshSheetSelects();
+}
+function closeSheet(id){
+  const el=document.getElementById(id);
+  if(el) el.classList.remove('open');
+}
+function closeSheetOutside(e,id){if(e.target===document.getElementById(id))closeSheet(id);}
+
+function setupSheetListeners(){
+  document.querySelectorAll('.sheet-backdrop').forEach(backdrop=>{
+    const id=backdrop.id;
+    ['click','touchend'].forEach(evtName=>{
+      backdrop.addEventListener(evtName, function(e){
+        if(e.target===this){
+          e.preventDefault();
+          closeSheet(id);
+        }
+      }, {passive:false});
+    });
+  });
+}
+function refreshSheetSelects(){refreshSaleMenu();document.getElementById('sale-date').value=new Date().toISOString().split('T')[0];}
+function refreshOrdSelect(){
+  const type=document.getElementById('ord-type')?.value||'ingredient';
+  const s=document.getElementById('ord-ing');if(!s)return;
+  if(type==='ingredient'){s.innerHTML=ingredients.map(i=>`<option value="${i.id}">${i.name}（${i.unit}）</option>`).join('');}
+  else{s.innerHTML=materials.map(m=>`<option value="${m.id}">${m.name}（${m.unit}）</option>`).join('');}
+}
+
+// 原価計算
+function calcTotalCost(recipe){
+  const ingCost=recipe.items.reduce((s,it)=>{const ing=getIng(it.ingId);return s+(ing.price||0)*it.qty;},0);
+  const matCost=(recipe.matItems||[]).reduce((s,it)=>{const mat=getMat(it.matId);return s+(mat.price||0)*it.qty;},0);
+  return{ingCost,matCost,total:ingCost+matCost};
+}
+
+// ダッシュボード
+function renderDashboard(){
+  const daily=gv('sim-qty',60);
+  const urgentIng=ingredients.filter(i=>i.stock<=0||(i.usagePerUnit*daily>0&&Math.floor(i.stock/(i.usagePerUnit*daily))<=1));
+  const soonIng=ingredients.filter(i=>i.stock>0&&i.usagePerUnit*daily>0&&Math.floor(i.stock/(i.usagePerUnit*daily))<=3&&!urgentIng.includes(i));
+  const urgentMat=materials.filter(m=>m.stock<=0||m.stock<=m.minStock);
+  const soonMat=materials.filter(m=>m.stock>m.minStock&&m.stock<=m.minStock*2&&!urgentMat.includes(m));
+  const urgentTotal=urgentIng.length+urgentMat.length;
+  const soonTotal=soonIng.length+soonMat.length;
+  const okTotal=ingredients.length+materials.length-urgentTotal-soonTotal;
+
+  document.getElementById('dash-metrics').innerHTML=`
+    <div class="metric"><div class="metric-val" style="color:var(--danger)">${urgentTotal}</div><div class="metric-lbl">今日中に発注必要</div></div>
+    <div class="metric"><div class="metric-val" style="color:var(--warn)">${soonTotal}</div><div class="metric-lbl">発注検討</div></div>
+    <div class="metric"><div class="metric-val" style="color:var(--ok)">${okTotal}</div><div class="metric-lbl">在庫問題なし</div></div>`;
+
+  let alertHtml='';
+  if(!urgentTotal&&!soonTotal){alertHtml='<div class="empty-state">在庫は問題ありません ✓</div>';}
+  urgentIng.forEach(i=>{alertHtml+=`<div class="alert-banner alert-banner-urgent"><div><h4>${i.name}</h4><p>食材 ／ 在庫 ${i.stock}${i.unit}</p></div><span class="badge b-out">要発注</span></div>`;});
+  urgentMat.forEach(m=>{alertHtml+=`<div class="alert-banner alert-banner-urgent"><div><h4>${m.name} <span class="mat-tag">資材</span></h4><p>在庫 ${m.stock}${m.unit} ／ 最低 ${m.minStock}${m.unit}</p></div><span class="badge b-out">要発注</span></div>`;});
+  soonIng.forEach(i=>{const d=Math.floor(i.stock/(i.usagePerUnit*daily));alertHtml+=`<div class="alert-banner alert-banner-warn"><div><h4>${i.name}</h4><p>食材 ／ あと約 ${d} 日分</p></div><span class="badge b-warn">発注検討</span></div>`;});
+  soonMat.forEach(m=>{alertHtml+=`<div class="alert-banner alert-banner-warn"><div><h4>${m.name} <span class="mat-tag">資材</span></h4><p>在庫 ${m.stock}${m.unit}（最低の2倍以下）</p></div><span class="badge b-warn">発注検討</span></div>`;});
+  document.getElementById('dash-alerts').innerHTML=alertHtml;
+
+  const costHtml=recipes.length?recipes.map(r=>{
+    const{ingCost,matCost,total}=calcTotalCost(r);
+    const rate=r.price>0?(total/r.price*100):0;
+    const cls=rate<30?'cost-good':rate<40?'cost-warn':'cost-bad';
+    return `<div class="list-row"><div class="list-row-main"><div class="list-row-name">${r.name}</div><div class="list-row-sub">食材費 ¥${Math.round(ingCost)}${matCost>0?' + 資材費 ¥'+Math.round(matCost):''} ／ 売価 ¥${r.price}</div></div><span class="${cls}">${rate.toFixed(1)}%</span></div>`;
+  }).join(''):'<div class="empty-state">メニューを登録してください</div>';
+  document.getElementById('dash-cost').innerHTML=costHtml;
+}
+
+// 食材
+let selectedIds=new Set();
+function renderIngredients(){
+  if(!ingredients.length){document.getElementById('ing-list').innerHTML='<div class="empty-state">食材を追加してください</div>';return;}
+  document.getElementById('ing-list').innerHTML=ingredients.map(i=>{
+    const sc=i.stock<=0?'b-out':i.stock<=i.minStock?'b-warn':'b-ok';
+    const st=i.stock<=0?'欠品':i.stock<=i.minStock?'残少':'適正';
+    return `<div class="list-row${selectedIds.has(i.id)?' selected':''}" id="ing-row-${i.id}">
+      <input type="checkbox" class="ing-cb" ${selectedIds.has(i.id)?'checked':''} onchange="toggleSelect(${i.id},this.checked)">
+      <div class="list-row-main" onclick="openDetail('ing',${i.id})" style="cursor:pointer">
+        <div class="list-row-name">${i.name} <span style="font-size:11px;color:var(--text3)">${i.cat}</span></div>
+        <div class="list-row-sub">在庫 ${i.stock}${i.unit} ／ 単価 ¥${i.price}/${i.unit} ／ 1個${i.usagePerUnit}${i.unit}</div>
+        ${(i.lotCost||i.volume)?`<div class="list-row-sub" style="margin-top:1px;color:var(--accent-text)">仕入れ ¥${i.lotCost?i.lotCost.toLocaleString():"—"}/ロット ／ 内容量 ${i.volume||"—"}${i.unit}</div>`:""}
+      </div>
+      <span class="badge ${sc}" onclick="openDetail('ing',${i.id})" style="cursor:pointer">${st}</span>
+      <button class="btn btn-secondary btn-sm btn-icon" onclick="openEditSheet(${i.id})">✏️</button>
+    </div>`;
+  }).join('');
+  updateBulkBar();
+}
+function toggleSelect(id,checked){if(checked)selectedIds.add(id);else selectedIds.delete(id);document.getElementById('ing-row-'+id)?.classList.toggle('selected',checked);updateBulkBar();}
+function updateBulkBar(){const bar=document.getElementById('bulk-bar'),cnt=document.getElementById('bulk-count');if(selectedIds.size>0){bar.classList.add('show');cnt.textContent=selectedIds.size+'件選択中';}else bar.classList.remove('show');}
+function clearSelection(){selectedIds.clear();renderIngredients();}
+function bulkDelete(){if(!selectedIds.size)return;if(!confirm(`${selectedIds.size}件の食材を削除しますか？`))return;ingredients=ingredients.filter(i=>!selectedIds.has(i.id));selectedIds.clear();save();render();}
+
+// 資材
+let selectedMatIds=new Set();
+function renderMaterials(){
+  if(!materials.length){document.getElementById('mat-list').innerHTML='<div class="empty-state">資材を追加してください</div>';return;}
+  document.getElementById('mat-list').innerHTML=materials.map(m=>{
+    const sc=m.stock<=0?'b-out':m.stock<=m.minStock?'b-warn':'b-ok';
+    const st=m.stock<=0?'欠品':m.stock<=m.minStock?'残少':'適正';
+    return `<div class="list-row${selectedMatIds.has(m.id)?' selected':''}" id="mat-row-${m.id}">
+      <input type="checkbox" class="ing-cb" ${selectedMatIds.has(m.id)?'checked':''} onchange="toggleSelectMat(${m.id},this.checked)">
+      <div class="list-row-main" onclick="openDetail('mat',${m.id})" style="cursor:pointer">
+        <div class="list-row-name">${m.name} <span style="font-size:11px;color:var(--text3)">${m.cat}</span></div>
+        <div class="list-row-sub">在庫 ${m.stock}${m.unit} ／ 単価 ¥${m.price}/${m.unit} ／ 1販売${m.usagePerUnit}${m.unit}</div>
+        ${(m.lotCost||m.volume)?`<div class="list-row-sub" style="margin-top:1px;color:var(--mat-text)">仕入れ ¥${m.lotCost?m.lotCost.toLocaleString():"—"}/ロット ／ 内容量 ${m.volume||"—"}${m.unit}</div>`:""}
+      </div>
+      <span class="badge ${sc}" onclick="openDetail('mat',${m.id})" style="cursor:pointer">${st}</span>
+      <button class="btn btn-secondary btn-sm btn-icon" onclick="openEditMatSheet(${m.id})">✏️</button>
+    </div>`;
+  }).join('');
+  updateBulkBarMat();
+}
+function toggleSelectMat(id,checked){if(checked)selectedMatIds.add(id);else selectedMatIds.delete(id);document.getElementById('mat-row-'+id)?.classList.toggle('selected',checked);updateBulkBarMat();}
+function updateBulkBarMat(){const bar=document.getElementById('bulk-bar-mat'),cnt=document.getElementById('bulk-count-mat');if(selectedMatIds.size>0){bar.classList.add('show');cnt.textContent=selectedMatIds.size+'件選択中';}else bar.classList.remove('show');}
+function clearSelectionMat(){selectedMatIds.clear();renderMaterials();}
+function bulkDeleteMat(){if(!selectedMatIds.size)return;if(!confirm(`${selectedMatIds.size}件の資材を削除しますか？`))return;materials=materials.filter(m=>!selectedMatIds.has(m.id));selectedMatIds.clear();saveMat();render();}
+
+
+// ---- 詳細ポップオーバー ----
+function openDetail(type, id){
+  const item = type==='ing' ? ingredients.find(i=>i.id===id) : materials.find(m=>m.id===id);
+  if(!item) return;
+
+  const isMat = type==='mat';
+  const daily = gv('sim-qty', 60);
+
+  // 在庫状況
+  const sc = item.stock<=0 ? 'var(--danger)' : item.stock<=item.minStock ? 'var(--warn)' : 'var(--ok)';
+  const st = item.stock<=0 ? '欠品' : item.stock<=item.minStock ? '残少' : '適正';
+  const pct = item.minStock>0 ? Math.min(100, Math.round(item.stock/item.minStock*100)) : 100;
+
+  // 仕入れ履歴（全件・仕入れ先ごとに集計）
+  const hist = [...orders]
+    .filter(o=> isMat ? (o.type==='material'&&o.itemId===id) : (o.type!=='material'&&(o.itemId===id||o.ingId===id)))
+    .sort((a,b)=>b.date.localeCompare(a.date));
+
+  // 仕入れ先ごとの最新単価・最新仕入れ金額・内容量を集計
+  const supplierMap = {};
+  hist.forEach(o=>{
+    if(!supplierMap[o.supplier]){
+      // 単価(price)から仕入れ金額と内容量を逆算はできないので
+      // 単価と数量(qty)から合計金額、単価をそのまま表示
+      supplierMap[o.supplier]={
+        supplier: o.supplier,
+        latestDate: o.date,
+        latestPrice: o.price,
+        latestTotal: Math.round((o.costPerLot||o.price*o.qty)),
+        latestQty: o.qty,
+        latestLots: o.lots||1,
+        count: 1
+      };
+    } else {
+      supplierMap[o.supplier].count++;
+    }
+  });
+  const suppliers = Object.values(supplierMap).sort((a,b)=>b.latestDate.localeCompare(a.latestDate));
+
+  // 最安値の仕入れ先を特定
+  const minPrice = suppliers.length ? Math.min(...suppliers.map(s=>s.latestPrice)) : 0;
+
+  // 何日分在庫があるか（食材のみ）
+  const daysLeft = !isMat && item.usagePerUnit>0 && daily>0
+    ? Math.floor(item.stock / (item.usagePerUnit*daily))
+    : null;
+
+  // 仕入れ先比較テーブル
+  const supplierHtml = suppliers.length ? `
+    <div style="background:var(--surface2);border-radius:var(--radius-sm);overflow:hidden;margin-bottom:4px">
+      <div style="display:grid;grid-template-columns:1fr auto auto auto;gap:0;font-size:10px;font-weight:700;color:var(--text3);padding:6px 10px;letter-spacing:0.4px">
+        <span>仕入れ先</span><span style="text-align:right">仕入れ金額</span><span style="text-align:right;padding-left:10px">内容量</span><span style="text-align:right;padding-left:10px">単価</span>
+      </div>
+      ${suppliers.map(s=>{
+        const isCheapest = suppliers.length>1 && s.latestPrice===minPrice;
+        const isExpensive = suppliers.length>1 && s.latestPrice===Math.max(...suppliers.map(x=>x.latestPrice));
+        const priceColor = isCheapest?'var(--ok)':isExpensive?'var(--danger)':'var(--text)';
+        return `<div style="padding:8px 10px;border-top:1px solid var(--border)">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <div style="font-size:12px;font-weight:600">${s.supplier}${isCheapest&&suppliers.length>1?' <span style="font-size:10px;background:var(--ok-bg);color:var(--ok);border-radius:4px;padding:1px 4px">最安</span>':''}</div>
+              <div style="font-size:10px;color:var(--text3);margin-top:1px">${s.latestDate}　${s.count}回取引</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0">
+              <div style="font-size:13px;font-weight:700;color:${priceColor}">¥${s.latestPrice}/${item.unit}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;margin-top:4px;font-size:12px;color:var(--text2)">
+            <span>仕入れ金額 <strong>¥${s.latestTotal.toLocaleString()}/ロット</strong></span>
+            <span>内容量 <strong>${s.latestQty}${item.unit}</strong></span>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+    ${suppliers.length>1?`<div style="font-size:11px;color:var(--text3);text-align:right;margin-bottom:8px">単価差 ¥${(Math.max(...suppliers.map(s=>s.latestPrice))-minPrice).toFixed(2)}/${item.unit}</div>`:''}
+  ` : '<div style="font-size:12px;color:var(--text3);padding:6px 0 10px">仕入れ履歴がありません</div>';
+
+  // 直近3件の履歴
+  const recentHist = hist.slice(0,3);
+  const recentHtml = recentHist.length
+    ? recentHist.map(o=>`<div style="display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border);color:var(--text2)">
+        <span>${o.date}　<span style="color:var(--text)">${o.supplier}</span></span>
+        <span>${o.qty}${item.unit} / ¥${Math.round(o.price*o.qty).toLocaleString()} <span style="color:var(--text3)">(¥${o.price}/${item.unit})</span></span>
+      </div>`).join('')
+    : '';
+
+  document.getElementById('detail-panel').innerHTML = `
+    <div class="detail-panel-head">
+      <div>
+        <div class="detail-panel-name">${item.name}</div>
+        <div class="detail-panel-cat">${isMat?'📦 資材':'🥣 食材'} ／ ${item.cat}</div>
+      </div>
+      <button class="detail-close" onclick="closeDetail()">✕</button>
+    </div>
+    <div class="detail-grid">
+      <div class="detail-cell">
+        <div class="detail-cell-lbl">現在の単価</div>
+        <div class="detail-cell-val">¥${item.price}<span class="detail-cell-unit"> /${item.unit}</span></div>
+      </div>
+      ${item.volume||item.lotCost?`<div class="detail-cell" style="grid-column:span 2">
+        <div class="detail-cell-lbl">1ロットあたり</div>
+        <div style="display:flex;gap:16px;margin-top:2px">
+          ${item.lotCost?`<div><span style="font-size:11px;color:var(--text2)">仕入れ金額</span><div style="font-size:15px;font-weight:700">¥${item.lotCost.toLocaleString()}</div></div>`:''}
+          ${item.volume?`<div><span style="font-size:11px;color:var(--text2)">内容量</span><div style="font-size:15px;font-weight:700">${item.volume}${item.unit}</div></div>`:''}
+        </div>
+      </div>`:''}
+      <div class="detail-cell">
+        <div class="detail-cell-lbl">現在の在庫</div>
+        <div class="detail-cell-val" style="color:${sc}">${item.stock}<span class="detail-cell-unit"> ${item.unit}</span></div>
+      </div>
+      <div class="detail-cell">
+        <div class="detail-cell-lbl">最低在庫数</div>
+        <div class="detail-cell-val">${item.minStock}<span class="detail-cell-unit"> ${item.unit}</span></div>
+      </div>
+      <div class="detail-cell">
+        <div class="detail-cell-lbl">${isMat?'1販売あたり':'1個あたり使用量'}</div>
+        <div class="detail-cell-val">${item.usagePerUnit}<span class="detail-cell-unit"> ${item.unit}</span></div>
+      </div>
+    </div>
+    <div style="margin-bottom:12px">
+      <div class="detail-stock-lbl"><span>在庫状況</span><span style="color:${sc};font-weight:700">${st}${daysLeft!==null?' — あと約'+daysLeft+'日分':''}</span></div>
+      <div class="detail-bar-wrap"><div class="detail-bar" style="width:${pct}%;background:${sc}"></div></div>
+      <div class="detail-stock-lbl"><span>0</span><span>最低在庫 ${item.minStock}${item.unit}</span></div>
+    </div>
+    <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:8px">🏪 仕入れ先比較</div>
+    ${supplierHtml}
+    ${recentHtml?`<div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:6px;margin-top:4px">🧾 直近の仕入れ</div>${recentHtml}`:''}
+    <div class="detail-btns">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeDetail();${isMat?'openEditMatSheet':'openEditSheet'}(${id})">✏️ 編集</button>
+    </div>
+  `;
+
+  document.getElementById('detail-overlay').classList.add('open');
+  document.getElementById('detail-panel').style.display='block';
+}
+
+function closeDetail(){
+  document.getElementById('detail-overlay').classList.remove('open');
+  document.getElementById('detail-panel').style.display='none';
+}
+
+// 単価計算
+function calcPrice(prefix){
+  const cost=parseFloat(document.getElementById(prefix+'-cost')?.value)||0;
+  const vol=parseFloat(document.getElementById(prefix+'-volume')?.value)||0;
+  const prev=document.getElementById(prefix+'-price-preview');
+  const hid=document.getElementById(prefix+'-price');
+  if(cost>0&&vol>0){
+    const p=+(cost/vol).toFixed(4);
+    if(prev)prev.textContent=p+'円/単位 （¥'+cost+'÷'+vol+'）';
+    if(hid)hid.value=p;
+  } else{if(prev)prev.textContent='—';if(hid)hid.value=0;}
+}
+
+// 食材CRUD
+function openEditSheet(id){
+  const ing=ingredients.find(i=>i.id===id);if(!ing)return;
+  document.getElementById('edit-ing-id').value=id;
+  document.getElementById('edit-ing-name').value=ing.name;
+  document.getElementById('edit-ing-cat').value=ing.cat;
+  document.getElementById('edit-ing-unit').value=ing.unit;
+  document.getElementById('edit-ing-usage').value=ing.usagePerUnit;
+  document.getElementById('edit-ing-stock').value=ing.stock;
+  document.getElementById('edit-ing-min').value=ing.minStock;
+  document.getElementById('edit-ing-price').value=ing.price;
+  document.getElementById('edit-ing-cost').value=ing.lotCost||'';
+  document.getElementById('edit-ing-volume').value=ing.volume||'';
+  document.getElementById('edit-ing-price-preview').textContent=ing.price?(ing.price+'円/単位'+(ing.lotCost&&ing.volume?' （¥'+ing.lotCost+'÷'+ing.volume+'）':'（登録済み）')):'—';
+  openSheet('sheet-edit-ing');
+}
+function saveEditIngredient(){
+  const id=parseInt(document.getElementById('edit-ing-id').value);
+  const ing=ingredients.find(i=>i.id===id);if(!ing)return;
+  const name=document.getElementById('edit-ing-name').value.trim();
+  if(!name){alert('食材名を入力してください');return;}
+  ing.name=name;ing.cat=document.getElementById('edit-ing-cat').value;ing.unit=document.getElementById('edit-ing-unit').value;
+  ing.price=parseFloat(document.getElementById('edit-ing-price').value)||ing.price;
+  ing.usagePerUnit=parseFloat(document.getElementById('edit-ing-usage').value)||0;
+  ing.stock=parseFloat(document.getElementById('edit-ing-stock').value)||0;
+  ing.minStock=parseFloat(document.getElementById('edit-ing-min').value)||0;
+  const eiv=parseFloat(document.getElementById('edit-ing-volume').value)||0;
+  const eic=parseFloat(document.getElementById('edit-ing-cost').value)||0;
+  if(eiv)ing.volume=eiv;if(eic)ing.lotCost=eic;
+  save();closeSheet('sheet-edit-ing');render();
+}
+function addIngredient(){
+  const name=document.getElementById('ing-name').value.trim();
+  if(!name){alert('食材名を入力してください');return;}
+  const price=parseFloat(document.getElementById('ing-price').value)||0;
+  if(!price){alert('仕入れ金額と内容量を入力して単価を計算してください');return;}
+  const id=ingredients.length?Math.max(...ingredients.map(i=>i.id))+1:1;
+  const ingVol=parseFloat(document.getElementById('ing-volume').value)||0;
+  const ingLotCost=parseFloat(document.getElementById('ing-cost').value)||0;
+  ingredients.push({id,name,cat:document.getElementById('ing-cat').value,unit:document.getElementById('ing-unit').value,price,usagePerUnit:parseFloat(document.getElementById('ing-usage').value)||0,stock:parseFloat(document.getElementById('ing-stock').value)||0,minStock:parseFloat(document.getElementById('ing-min').value)||0,volume:ingVol,lotCost:ingLotCost});
+  save();closeSheet('sheet-add-ing');render();
+  ['ing-name','ing-cost','ing-volume','ing-usage','ing-stock','ing-min'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('ing-price').value=0;document.getElementById('ing-price-preview').textContent='—';
+}
+
+// 資材CRUD
+function openEditMatSheet(id){
+  const mat=materials.find(m=>m.id===id);if(!mat)return;
+  document.getElementById('edit-mat-id').value=id;
+  document.getElementById('edit-mat-name').value=mat.name;
+  document.getElementById('edit-mat-cat').value=mat.cat;
+  document.getElementById('edit-mat-unit').value=mat.unit;
+  document.getElementById('edit-mat-usage').value=mat.usagePerUnit;
+  document.getElementById('edit-mat-stock').value=mat.stock;
+  document.getElementById('edit-mat-min').value=mat.minStock;
+  document.getElementById('edit-mat-price').value=mat.price;
+  document.getElementById('edit-mat-cost').value=mat.lotCost||'';
+  document.getElementById('edit-mat-volume').value=mat.volume||'';
+  document.getElementById('edit-mat-price-preview').textContent=mat.price?(mat.price+'円/単位'+(mat.lotCost&&mat.volume?' （¥'+mat.lotCost+'÷'+mat.volume+'）':'（登録済み）')):'—';
+  openSheet('sheet-edit-mat');
+}
+function saveEditMaterial(){
+  const id=parseInt(document.getElementById('edit-mat-id').value);
+  const mat=materials.find(m=>m.id===id);if(!mat)return;
+  const name=document.getElementById('edit-mat-name').value.trim();
+  if(!name){alert('資材名を入力してください');return;}
+  mat.name=name;mat.cat=document.getElementById('edit-mat-cat').value;mat.unit=document.getElementById('edit-mat-unit').value;
+  mat.price=parseFloat(document.getElementById('edit-mat-price').value)||mat.price;
+  mat.usagePerUnit=parseFloat(document.getElementById('edit-mat-usage').value)||0;
+  mat.stock=parseFloat(document.getElementById('edit-mat-stock').value)||0;
+  mat.minStock=parseFloat(document.getElementById('edit-mat-min').value)||0;
+  const emv=parseFloat(document.getElementById('edit-mat-volume').value)||0;
+  const emc=parseFloat(document.getElementById('edit-mat-cost').value)||0;
+  if(emv)mat.volume=emv;if(emc)mat.lotCost=emc;
+  saveMat();closeSheet('sheet-edit-mat');render();
+}
+function addMaterial(){
+  const name=document.getElementById('mat-name').value.trim();
+  if(!name){alert('資材名を入力してください');return;}
+  const price=parseFloat(document.getElementById('mat-price').value)||0;
+  if(!price){alert('仕入れ金額と内容量を入力して単価を計算してください');return;}
+  const id=materials.length?Math.max(...materials.map(m=>m.id))+1:1;
+  const matVol=parseFloat(document.getElementById('mat-volume').value)||0;
+  const matLotCost=parseFloat(document.getElementById('mat-cost').value)||0;
+  materials.push({id,name,cat:document.getElementById('mat-cat').value,unit:document.getElementById('mat-unit').value,price,usagePerUnit:parseFloat(document.getElementById('mat-usage').value)||0,stock:parseFloat(document.getElementById('mat-stock').value)||0,minStock:parseFloat(document.getElementById('mat-min').value)||0,volume:matVol,lotCost:matLotCost});
+  saveMat();closeSheet('sheet-add-mat');render();
+  ['mat-name','mat-cost','mat-volume','mat-usage','mat-stock','mat-min'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mat-price').value=0;document.getElementById('mat-price-preview').textContent='—';
+}
+
+// レシピ
+let recRows=[],recMatRows=[];
+function addRecipeRow(){if(!ingredients.length){alert('食材を先に登録してください');return;}recRows.push({ingId:ingredients[0].id,qty:0});renderRecipeRows();}
+function addRecipeMatRow(){if(!materials.length){alert('資材を先に登録してください');return;}recMatRows.push({matId:materials[0].id,qty:1});renderRecipeRows();}
+function renderRecipeRows(){
+  document.getElementById('rec-ing-rows').innerHTML=recRows.map((r,i)=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <select style="flex:1;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;background:var(--bg);color:var(--text)" onchange="recRows[${i}].ingId=parseInt(this.value)">
+        ${ingredients.map(ing=>`<option value="${ing.id}" ${ing.id===r.ingId?'selected':''}>${ing.name}（${ing.unit}）</option>`).join('')}
+      </select>
+      <input type="number" placeholder="量" style="width:72px;padding:9px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;text-align:center;background:var(--bg);color:var(--text)" value="${r.qty||''}" onchange="recRows[${i}].qty=parseFloat(this.value)||0">
+      <button onclick="recRows.splice(${i},1);renderRecipeRows()" style="width:32px;height:32px;border:none;background:var(--danger-bg);color:var(--danger);border-radius:8px;font-size:16px;cursor:pointer">✕</button>
+    </div>`).join('');
+  document.getElementById('rec-mat-rows').innerHTML=recMatRows.map((r,i)=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <select style="flex:1;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;background:var(--bg);color:var(--text)" onchange="recMatRows[${i}].matId=parseInt(this.value)">
+        ${materials.map(m=>`<option value="${m.id}" ${m.id===r.matId?'selected':''}>${m.name}（${m.unit}）</option>`).join('')}
+      </select>
+      <input type="number" placeholder="数" style="width:72px;padding:9px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;text-align:center;background:var(--bg);color:var(--text)" value="${r.qty||1}" onchange="recMatRows[${i}].qty=parseFloat(this.value)||0">
+      <button onclick="recMatRows.splice(${i},1);renderRecipeRows()" style="width:32px;height:32px;border:none;background:var(--danger-bg);color:var(--danger);border-radius:8px;font-size:16px;cursor:pointer">✕</button>
+    </div>`).join('');
+}
+function renderRecipes(){
+  document.getElementById('rec-list').innerHTML=recipes.length?recipes.map(r=>{
+    const{ingCost,matCost,total}=calcTotalCost(r);
+    const rate=r.price>0?(total/r.price*100):0;
+    const cls=rate<30?'cost-good':rate<40?'cost-warn':'cost-bad';
+    const ingDetail=r.items.map(it=>{const ing=getIng(it.ingId);return`${ing.name||'—'} ${it.qty}${ing.unit||''}`;}).join('、');
+    const matDetail=(r.matItems||[]).map(it=>{const mat=getMat(it.matId);return`${mat.name||'—'} ${it.qty}${mat.unit||''}`;}).join('、');
+    return`<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px">
+        <div>
+          <div style="font-size:15px;font-weight:700">${r.name}</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:2px">${ingDetail||'食材未登録'}</div>
+          ${matDetail?`<div style="font-size:12px;color:var(--mat);margin-top:2px">📦 ${matDetail}</div>`:''}
+        </div>
+        <button class="btn btn-secondary btn-sm btn-icon" onclick="delRecipe(${r.id})">🗑</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+        <span style="color:var(--text2)">総原価 ¥${Math.round(total)} ／ 売価 ¥${r.price}</span>
+        <span class="${cls}" style="font-size:16px">${rate.toFixed(1)}%</span>
+      </div>
+      <div class="cost-breakdown">
+        <div class="cost-breakdown-row"><span>食材費</span><span>¥${Math.round(ingCost)}</span></div>
+        ${matCost>0?`<div class="cost-breakdown-row"><span>資材費</span><span>¥${Math.round(matCost)}</span></div>`:''}
+        <div class="cost-breakdown-total"><span>合計原価</span><span>¥${Math.round(total)}</span></div>
+      </div>
+    </div>`;
+  }).join(''):'<div class="empty-state">メニューを登録してください</div>';
+}
+function addRecipe(){
+  const name=document.getElementById('rec-name').value.trim();
+  if(!name){alert('メニュー名を入力してください');return;}
+  const price=parseFloat(document.getElementById('rec-price').value)||0;
+  const id=recipes.length?Math.max(...recipes.map(r=>r.id))+1:1;
+  recipes.push({id,name,price,items:recRows.filter(r=>r.qty>0),matItems:recMatRows.filter(r=>r.qty>0)});
+  recRows=[];recMatRows=[];saveRec();closeSheet('sheet-add-rec');render();
+  document.getElementById('rec-name').value='';document.getElementById('rec-price').value='';
+  document.getElementById('rec-ing-rows').innerHTML='';document.getElementById('rec-mat-rows').innerHTML='';
+}
+function delRecipe(id){if(!confirm('削除しますか？'))return;recipes=recipes.filter(r=>r.id!==id);saveRec();render();}
+
+// 在庫
+function renderInventory(){
+  const qty=gv('sim-qty',60),loss=gv('sim-loss',5),days=gv('sim-days',3);
+  const needed=Math.ceil(qty*(1+loss/100));
+  document.getElementById('inv-sim-list').innerHTML=ingredients.map(ing=>{
+    const req=+(ing.usagePerUnit*needed).toFixed(1);const pct=req>0?Math.min(100,Math.round(ing.stock/req*100)):100;const ok=ing.stock>=req;
+    return`<div class="list-row"><div class="list-row-main"><div class="list-row-name">${ing.name}</div><div class="list-row-sub">必要 ${req}${ing.unit} ／ 在庫 ${ing.stock}${ing.unit}</div><div class="bar-wrap"><div class="bar" style="width:${pct}%;background:${ok?'var(--ok)':'var(--danger)'}"></div></div></div><span class="badge ${ok?'b-ok':'b-out'}">${ok?'OK':'不足'}</span></div>`;
+  }).join('')||'<div class="empty-state">食材を登録してください</div>';
+  document.getElementById('inv-mat-list').innerHTML=materials.map(mat=>{
+    const req=+(mat.usagePerUnit*needed).toFixed(1);const pct=req>0?Math.min(100,Math.round(mat.stock/req*100)):100;const ok=mat.stock>=req;
+    return`<div class="list-row"><div class="list-row-main"><div class="list-row-name">${mat.name} <span class="mat-tag">資材</span></div><div class="list-row-sub">必要 ${req}${mat.unit} ／ 在庫 ${mat.stock}${mat.unit}</div><div class="bar-wrap"><div class="bar" style="width:${pct}%;background:${ok?'var(--mat)':'var(--danger)'}"></div></div></div><span class="badge ${ok?'b-mat':'b-out'}">${ok?'OK':'不足'}</span></div>`;
+  }).join('')||'<div class="empty-state">資材を登録してください</div>';
+  document.getElementById('inv-multi-list').innerHTML=ingredients.map(ing=>{
+    const totalReq=+(ing.usagePerUnit*needed*days).toFixed(1);const pct=totalReq>0?Math.min(100,Math.round(ing.stock/totalReq*100)):100;const ok=ing.stock>=totalReq;const dLeft=ing.usagePerUnit*needed>0?Math.floor(ing.stock/(ing.usagePerUnit*needed)):99;
+    return`<div class="list-row"><div class="list-row-main"><div class="list-row-name">${ing.name}</div><div class="list-row-sub">${days}日分 ${totalReq}${ing.unit} ／ 在庫 ${ing.stock}${ing.unit}</div><div class="bar-wrap"><div class="bar" style="width:${pct}%;background:${ok?'var(--ok)':'var(--danger)'}"></div></div></div><span class="badge ${ok?'b-ok':'b-out'}">${ok?days+'日OK':'あと'+dLeft+'日'}</span></div>`;
+  }).join('');
+  document.getElementById('stock-edit-list').innerHTML=ingredients.map(ing=>`<div class="list-row"><div class="list-row-main"><div class="list-row-name">${ing.name}</div><div class="list-row-sub">${ing.unit}</div></div><input class="stock-inp" type="number" value="${ing.stock}" onchange="updateStock(${ing.id},this.value)"></div>`).join('');
+  document.getElementById('stock-mat-edit-list').innerHTML=materials.map(mat=>`<div class="list-row"><div class="list-row-main"><div class="list-row-name">${mat.name} <span class="mat-tag">資材</span></div><div class="list-row-sub">${mat.unit}</div></div><input class="stock-inp" type="number" value="${mat.stock}" onchange="updateMatStock(${mat.id},this.value)"></div>`).join('');
+}
+function updateStock(id,v){const ing=ingredients.find(i=>i.id===id);if(ing){ing.stock=Math.max(0,parseFloat(v)||0);save();renderDashboard();}}
+function updateMatStock(id,v){const mat=materials.find(m=>m.id===id);if(mat){mat.stock=Math.max(0,parseFloat(v)||0);saveMat();renderDashboard();}}
+
+// 仕入れ・テンプレート
+let tmplRows=[],tmplMatRows=[];
+// ---- カレンダー ----
+let calYear=new Date().getFullYear(), calMonth=new Date().getMonth();
+let calSelectedDate=null;
+
+function calPrev(){calMonth--;if(calMonth<0){calMonth=11;calYear--;}renderCal();}
+function calNext(){calMonth++;if(calMonth>11){calMonth=0;calYear++;}renderCal();}
+function toggleTmplSection(){
+  const s=document.getElementById('tmpl-section');
+  const ic=document.getElementById('tmpl-toggle-icon');
+  const open=s.style.display!=='none';
+  s.style.display=open?'none':'block';
+  ic.textContent=open?'▶':'▼';
+}
+
+function renderCal(){
+  const today=new Date();
+  const y=calYear,m=calMonth;
+  document.getElementById('cal-title').textContent=`${y}年${m+1}月`;
+  const first=new Date(y,m,1).getDay(); // 0=Sun
+  const days=new Date(y,m+1,0).getDate();
+
+  // その月の仕入れ日セット
+  const orderDates={};
+  orders.forEach(o=>{
+    if(!o.date)return;
+    const [oy,om,od]=o.date.split('-').map(Number);
+    if(oy===y&&om-1===m){
+      const key=od;
+      if(!orderDates[key])orderDates[key]=[];
+      orderDates[key].push(o);
+    }
+  });
+
+  const dows=['日','月','火','水','木','金','土'];
+  let html=dows.map(d=>`<div class="cal-dow">${d}</div>`).join('');
+  for(let i=0;i<first;i++) html+=`<div class="cal-day empty"></div>`;
+  for(let d=1;d<=days;d++){
+    const isToday=today.getFullYear()===y&&today.getMonth()===m&&today.getDate()===d;
+    const hasOrd=orderDates[d];
+    const dateStr=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const sel=calSelectedDate===dateStr;
+    html+=`<div class="cal-day${hasOrd?' has-order':''}${isToday?' today':''}${sel?' has-order':''}" 
+      style="${sel?'outline:2px solid var(--accent);outline-offset:-2px;':''}"
+      onclick="${hasOrd?`selectCalDay('${dateStr}')`:''}">${d}${hasOrd?'<div class="cal-dot"></div>':''}</div>`;
+  }
+  document.getElementById('cal-grid').innerHTML=html;
+}
+
+function selectCalDay(dateStr){
+  calSelectedDate=calSelectedDate===dateStr?null:dateStr;
+  renderCal();
+  const detail=document.getElementById('cal-day-detail');
+  if(!calSelectedDate){detail.style.display='none';return;}
+  const dayOrders=orders.filter(o=>o.date===dateStr);
+  const [y,m,d]=dateStr.split('-').map(Number);
+  const total=dayOrders.reduce((s,o)=>s+(o.costPerLot||0)*(o.lots||1),0);
+  detail.style.display='block';
+  document.getElementById('cal-day-detail-content').innerHTML=`
+    <div style="font-size:13px;font-weight:700;margin-bottom:6px">${y}年${m}月${d}日の仕入れ</div>
+    ${dayOrders.map(o=>{
+      const item=o.type==='material'?getMat(o.itemId):getIng(o.itemId||o.ingId);
+      const tag=o.type==='material'?'<span class="mat-tag">資材</span>':'';
+      const lots=o.lots||1;
+      const vol=o.qty/lots;
+      return`<div style="font-size:12px;padding:4px 0;border-bottom:1px solid #EDD090;display:flex;justify-content:space-between">
+        <span>${item.name||'—'} ${tag} ${lots}ロット(${o.qty}${item.unit||''})</span>
+        <span style="font-weight:700">¥${Math.round((o.costPerLot||0)*lots).toLocaleString()}</span>
+      </div>`;
+    }).join('')}
+    <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;padding-top:6px">
+      <span>合計</span><span>¥${Math.round(total).toLocaleString()}</span>
+    </div>`;
+}
+
+// ---- 仕入れシート制御 ----
+function openAddOrderSheet(){
+  document.getElementById('ord-sheet-title').textContent='仕入れを記録';
+  document.getElementById('ord-edit-id').value='';
+  document.getElementById('ord-submit-btn').textContent='記録して在庫に加算';
+  document.getElementById('ord-submit-btn').onclick=submitOrder;
+  document.getElementById('ord-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('ord-type').value='ingredient';
+  document.getElementById('ord-lots').value='';
+  document.getElementById('ord-cost-per-lot').value='';
+  document.getElementById('ord-supplier').value='';
+  document.getElementById('ord-memo').value='';
+  document.getElementById('ord-total-preview').style.display='none';
+  refreshOrdSelect();
+  // サジェスト（仕入れ先）
+  const suppliers=[...new Set(orders.map(o=>o.supplier).filter(Boolean))];
+  document.getElementById('supplier-list').innerHTML=suppliers.map(s=>`<option value="${s}">`).join('');
+  document.getElementById('supplier-list2').innerHTML=suppliers.map(s=>`<option value="${s}">`).join('');
+  openSheet('sheet-add-order');
+}
+
+function refreshOrdSelect(){
+  const type=document.getElementById('ord-type')?.value||'ingredient';
+  const s=document.getElementById('ord-ing');if(!s)return;
+  if(type==='ingredient'){s.innerHTML=ingredients.map(i=>`<option value="${i.id}">${i.name}（${i.unit}）</option>`).join('');}
+  else{s.innerHTML=materials.map(m=>`<option value="${m.id}">${m.name}（${m.unit}）</option>`).join('');}
+  refreshOrdLotInfo();
+}
+
+function refreshOrdLotInfo(){
+  const type=document.getElementById('ord-type')?.value||'ingredient';
+  const itemId=parseInt(document.getElementById('ord-ing')?.value)||0;
+  const item=type==='material'?getMat(itemId):getIng(itemId);
+  const lotInfo=document.getElementById('ord-lot-info');
+  const lotDetail=document.getElementById('ord-lot-detail');
+  const costField=document.getElementById('ord-cost-per-lot');
+  if(item&&item.name){
+    lotInfo.style.display='block';
+    const vol=item.volume||0;
+    const lotCost=item.lotCost||0;
+    lotDetail.innerHTML=`
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <div>内容量（1ロット）: <strong>${vol?vol+item.unit:'未登録'}</strong></div>
+        <div>仕入れ金額（1ロット）: <strong>${lotCost?'¥'+lotCost.toLocaleString():'未登録'}</strong></div>
+        <div>単価: <strong>¥${item.price}/${item.unit}</strong></div>
+      </div>
+      <div style="margin-top:4px;font-size:11px;color:var(--text3)">ロット数 × ${vol?vol+item.unit:'内容量'} が在庫に加算されます</div>`;
+    // マスタ登録済みの仕入れ金額を自動セット（まだ入力されていなければ）
+    if(!costField.value && lotCost) costField.value=lotCost;
+    // なければ前回仕入れ履歴からサジェスト
+    if(!costField.value){
+      const prev=orders.filter(o=>o.itemId===itemId&&o.type===type).sort((a,b)=>b.date.localeCompare(a.date))[0];
+      if(prev&&prev.costPerLot) costField.value=prev.costPerLot;
+    }
+  } else {
+    lotInfo.style.display='none';
+  }
+  refreshOrdTotal();
+}
+
+function refreshOrdTotal(){
+  const type=document.getElementById('ord-type')?.value||'ingredient';
+  const itemId=parseInt(document.getElementById('ord-ing')?.value)||0;
+  const item=type==='material'?getMat(itemId):getIng(itemId);
+  const lots=parseFloat(document.getElementById('ord-lots')?.value)||0;
+  const costPerLot=parseFloat(document.getElementById('ord-cost-per-lot')?.value)||0;
+  const prev=document.getElementById('ord-total-preview');
+  const det=document.getElementById('ord-total-detail');
+  if(!item||!lots)return void(prev.style.display='none');
+  const vol=item.volume||0;
+  const addQty=vol?+(vol*lots).toFixed(2):lots;
+  const totalCost=Math.round(costPerLot*lots);
+  const newPrice=costPerLot&&vol?+(costPerLot/vol).toFixed(4):(costPerLot&&lots?+(costPerLot/lots).toFixed(4):item.price);
+  prev.style.display='block';
+  det.innerHTML=`
+    <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+      <span>${lots}ロット${vol?' × '+vol+item.unit:''}</span>
+      <span style="font-weight:800;font-size:15px">在庫 +${addQty}${item.unit}</span>
+    </div>
+    ${costPerLot?`
+    <div style="display:flex;justify-content:space-between;margin-bottom:3px;color:var(--text2)">
+      <span>仕入れ合計</span><span style="font-weight:700;color:var(--text)">¥${totalCost.toLocaleString()}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;padding-top:4px;border-top:1px solid #EDD090">
+      <span>更新後の単価</span><span style="font-weight:700;color:var(--accent)">¥${newPrice}/${item.unit}</span>
+    </div>`:'<div style="font-size:11px;color:var(--accent-text)">仕入れ金額を入力すると単価も自動更新されます</div>'}`;
+}
+
+function submitOrder(){
+  const editId=parseInt(document.getElementById('ord-edit-id').value)||0;
+  const date=document.getElementById('ord-date').value;
+  const type=document.getElementById('ord-type').value;
+  const itemId=parseInt(document.getElementById('ord-ing').value);
+  const lots=parseFloat(document.getElementById('ord-lots').value)||0;
+  const costPerLot=parseFloat(document.getElementById('ord-cost-per-lot').value)||0;
+  const supplier=document.getElementById('ord-supplier').value.trim()||'—';
+  const memo=document.getElementById('ord-memo').value.trim();
+  if(!date||!itemId||lots<=0){alert('日付・品目・ロット数を入力してください');return;}
+  const item=type==='material'?getMat(itemId):getIng(itemId);
+  // 在庫加算量 = ロット × 内容量（volumeがあれば）
+  const vol=item.volume||0;
+  const addQty=vol?+(vol*lots).toFixed(4):lots;
+  // 単価更新
+  const newPrice=costPerLot&&item.volume?+(costPerLot/item.volume).toFixed(4):(costPerLot?+(costPerLot/lots).toFixed(4):item.price);
+  const id=orders.length?Math.max(...orders.map(o=>o.id))+1:1;
+  orders.push({id,date,type,itemId,qty:addQty,price:newPrice,supplier,lots,costPerLot,memo});
+  // 在庫加算 & 単価更新
+  if(type==='material'){
+    const mat=materials.find(m=>m.id===itemId);
+    if(mat){mat.stock=+(( mat.stock||0)+addQty).toFixed(4);if(costPerLot)mat.price=newPrice;}
+    saveMat();
+  } else {
+    const ing=ingredients.find(i=>i.id===itemId);
+    if(ing){ing.stock=+((ing.stock||0)+addQty).toFixed(4);if(costPerLot)ing.price=newPrice;}
+    save();
+  }
+  saveOrd();closeSheet('sheet-add-order');render();
+}
+
+function openEditOrderSheet(id){
+  const o=orders.find(x=>x.id===id);if(!o)return;
+  document.getElementById('edit-ord-id').value=id;
+  document.getElementById('edit-ord-date').value=o.date||'';
+  document.getElementById('edit-ord-cost').value=o.costPerLot||'';
+  document.getElementById('edit-ord-lots').value=o.lots||1;
+  document.getElementById('edit-ord-supplier').value=o.supplier||'';
+  document.getElementById('edit-ord-memo').value=o.memo||'';
+  const suppliers=[...new Set(orders.map(x=>x.supplier).filter(Boolean))];
+  document.getElementById('supplier-list2').innerHTML=suppliers.map(s=>`<option value="${s}">`).join('');
+  openSheet('sheet-edit-order');
+}
+
+function saveEditOrder(){
+  const id=parseInt(document.getElementById('edit-ord-id').value);
+  const o=orders.find(x=>x.id===id);if(!o)return;
+  o.date=document.getElementById('edit-ord-date').value;
+  o.costPerLot=parseFloat(document.getElementById('edit-ord-cost').value)||o.costPerLot;
+  o.lots=parseFloat(document.getElementById('edit-ord-lots').value)||o.lots;
+  o.supplier=document.getElementById('edit-ord-supplier').value.trim()||o.supplier;
+  o.memo=document.getElementById('edit-ord-memo').value.trim();
+  // 単価再計算
+  const item=o.type==='material'?getMat(o.itemId):getIng(o.itemId);
+  if(o.costPerLot&&item.volume) o.price=+(o.costPerLot/item.volume).toFixed(4);
+  saveOrd();closeSheet('sheet-edit-order');render();
+}
+
+function delOrder(id){if(!confirm('この仕入れ記録を削除しますか？\n※在庫数は自動で戻りません。在庫タブで手動調整してください。'))return;orders=orders.filter(o=>o.id!==id);saveOrd();render();}
+
+function renderOrders(){
+  renderCal();
+  document.getElementById('tmpl-list').innerHTML=templates.map(t=>{
+    const ingTotal=t.items.reduce((s,it)=>{const ing=getIng(it.ingId);return s+(ing.price||0)*it.qty;},0);
+    const matTotal=(t.matItems||[]).reduce((s,it)=>{const mat=getMat(it.matId);return s+(mat.price||0)*it.qty;},0);
+    const total=ingTotal+matTotal;
+    return`<div class="tmpl-card"><div class="tmpl-head"><div><div class="tmpl-name">${t.name}</div><div class="tmpl-supplier">🚚 ${t.supplier||'—'}</div></div><div style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm" onclick="applyTemplate(${t.id})">▶ 発注適用</button><button class="btn btn-secondary btn-sm btn-icon" onclick="exportTmplCSV(${t.id})">📤</button><button class="btn btn-danger-soft btn-sm btn-icon" onclick="delTemplate(${t.id})">🗑</button></div></div>
+      ${t.items.map(it=>{const ing=getIng(it.ingId);return`<div class="tmpl-item-row"><span>${ing.name||'—'}</span><span>${it.qty}${ing.unit||''}</span></div>`;}).join('')}
+      ${(t.matItems||[]).map(it=>{const mat=getMat(it.matId);return`<div class="tmpl-item-row"><span>${mat.name||'—'} <span class="mat-tag">資材</span></span><span>${it.qty}${mat.unit||''}</span></div>`;}).join('')}
+      <div class="tmpl-total">合計概算：¥${Math.round(total).toLocaleString()}</div></div>`;
+  }).join('')||'<div class="empty-state">テンプレートがありません</div>';
+
+  document.getElementById('order-list').innerHTML=[...orders].reverse().map(o=>{
+    const item=o.type==='material'?getMat(o.itemId):getIng(o.itemId||o.ingId);
+    const tag=o.type==='material'?'<span class="mat-tag">資材</span>':'';
+    const lots=o.lots||1;
+    const costPerLot=o.costPerLot||0;
+    const totalCost=Math.round(costPerLot*lots);
+    return`<div class="order-card">
+      <div class="order-card-head">
+        <div>
+          <div class="order-card-name">${item.name||'—'} ${tag}</div>
+          <div class="order-card-meta">${o.date}　${o.supplier}${o.memo?' ／ '+o.memo:''}</div>
+        </div>
+        <div class="order-card-price">
+          <div class="order-card-total">¥${totalCost.toLocaleString()}</div>
+          <div class="order-card-detail">${lots}ロット / ${o.qty}${item.unit||''}</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+        <div style="font-size:12px;color:var(--text2)">
+          仕入れ金額 <strong>¥${costPerLot.toLocaleString()}/ロット</strong>　単価 <strong>¥${o.price}/${item.unit||''}</strong>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-secondary btn-sm btn-icon" onclick="openEditOrderSheet(${o.id})">✏️</button>
+          <button class="btn btn-danger-soft btn-sm btn-icon" onclick="delOrder(${o.id})">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('')||'<div class="empty-state">仕入れ記録がありません</div>';
+}
+
+function addTmplRow(){if(!ingredients.length){alert('食材を先に登録してください');return;}tmplRows.push({ingId:ingredients[0].id,qty:0});renderTmplRows();}
+function addTmplMatRow(){if(!materials.length){alert('資材を先に登録してください');return;}tmplMatRows.push({matId:materials[0].id,qty:0});renderTmplRows();}
+function renderTmplRows(){
+  document.getElementById('tmpl-rows').innerHTML=tmplRows.map((r,i)=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <select style="flex:1;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;background:var(--bg);color:var(--text)" onchange="tmplRows[${i}].ingId=parseInt(this.value)">
+        ${ingredients.map(ing=>`<option value="${ing.id}" ${ing.id===r.ingId?'selected':''}>${ing.name}</option>`).join('')}
+      </select>
+      <input type="number" placeholder="量" style="width:72px;padding:9px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;text-align:center;background:var(--bg);color:var(--text)" onchange="tmplRows[${i}].qty=parseFloat(this.value)||0">
+      <button onclick="tmplRows.splice(${i},1);renderTmplRows()" style="width:32px;height:32px;border:none;background:var(--danger-bg);color:var(--danger);border-radius:8px;font-size:16px;cursor:pointer">✕</button>
+    </div>`).join('');
+  document.getElementById('tmpl-mat-rows').innerHTML=tmplMatRows.map((r,i)=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <select style="flex:1;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;background:var(--bg);color:var(--text)" onchange="tmplMatRows[${i}].matId=parseInt(this.value)">
+        ${materials.map(m=>`<option value="${m.id}" ${m.id===r.matId?'selected':''}>${m.name}</option>`).join('')}
+      </select>
+      <input type="number" placeholder="量" style="width:72px;padding:9px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;text-align:center;background:var(--bg);color:var(--text)" onchange="tmplMatRows[${i}].qty=parseFloat(this.value)||0">
+      <button onclick="tmplMatRows.splice(${i},1);renderTmplRows()" style="width:32px;height:32px;border:none;background:var(--danger-bg);color:var(--danger);border-radius:8px;font-size:16px;cursor:pointer">✕</button>
+    </div>`).join('');
+}
+function saveTemplate(){
+  const name=document.getElementById('tmpl-name').value.trim();
+  if(!name){alert('テンプレート名を入力してください');return;}
+  const id=templates.length?Math.max(...templates.map(t=>t.id))+1:1;
+  templates.push({id,name,supplier:document.getElementById('tmpl-supplier').value.trim(),items:tmplRows.filter(r=>r.qty>0),matItems:tmplMatRows.filter(r=>r.qty>0)});
+  tmplRows=[];tmplMatRows=[];saveTmpl();closeSheet('sheet-add-tmpl');render();
+  document.getElementById('tmpl-name').value='';document.getElementById('tmpl-supplier').value='';
+  document.getElementById('tmpl-rows').innerHTML='';document.getElementById('tmpl-mat-rows').innerHTML='';
+}
+function applyTemplate(id){
+  const t=templates.find(t=>t.id===id);if(!t)return;
+  t.items.forEach(it=>{const ing=ingredients.find(i=>i.id===it.ingId);if(ing)ing.stock=(ing.stock||0)+it.qty;});
+  (t.matItems||[]).forEach(it=>{const mat=materials.find(m=>m.id===it.matId);if(mat)mat.stock=(mat.stock||0)+it.qty;});
+  save();saveMat();alert(`「${t.name}」を適用しました。在庫に加算されました。`);render();
+}
+function delTemplate(id){if(!confirm('削除しますか？'))return;templates=templates.filter(t=>t.id!==id);saveTmpl();render();}
+
+// CSV
+function exportCSV(type){
+  let rows,fname;
+  if(type==='ingredients'){
+    rows=[['食材名','カテゴリ','単価','単位','在庫数','最低在庫数','1個あたり使用量'],...ingredients.map(i=>[i.name,i.cat,i.price,i.unit,i.stock,i.minStock,i.usagePerUnit])];fname='食材マスタ.csv';
+  }else if(type==='materials'){
+    rows=[['資材名','カテゴリ','単価','単位','在庫数','最低在庫数','1販売あたり使用数'],...materials.map(m=>[m.name,m.cat,m.price,m.unit,m.stock,m.minStock,m.usagePerUnit])];fname='資材マスタ.csv';
+  }else if(type==='recipes'){
+    rows=[['メニュー名','販売価格','食材費','資材費','総原価','原価率'],...recipes.map(r=>{const{ingCost,matCost,total}=calcTotalCost(r);return[r.name,r.price,Math.round(ingCost),Math.round(matCost),Math.round(total),r.price>0?(total/r.price*100).toFixed(1)+'%':'—'];})];fname='メニュー原価.csv';
+  }else if(type==='sales'){
+    rows=[['日付','メニュー名','販売数','売上','食材費','資材費','粗利'],...sales.map(s=>[s.date,s.menuName,s.qty,Math.round(s.revenue),Math.round(s.ingCost||0),Math.round(s.matCost||0),Math.round(s.revenue-(s.ingCost||0)-(s.matCost||0))])];fname='売上記録.csv';
+  }else{
+    rows=[['日付','種別','品目名','数量','単位','単価','合計','仕入れ先'],...orders.map(o=>{
+      let nm,un;if(o.type==='material'){const m=getMat(o.itemId);nm=m.name||'';un=m.unit||'';}else{const i=getIng(o.itemId||o.ingId);nm=i.name||'';un=i.unit||'';}
+      return[o.date,o.type==='material'?'資材':'食材',nm,o.qty,un,o.price,Math.round(o.price*o.qty),o.supplier];
+    })];fname='仕入れ記録.csv';
+  }
+  dlCSV(rows,fname);
+}
+function exportTmplCSV(id){
+  const t=templates.find(t=>t.id===id);if(!t)return;
+  const today=new Date().toLocaleDateString('ja-JP');
+  const ingRows=t.items.map(it=>{const ing=getIng(it.ingId);return[ing.name||'','食材',ing.unit||'',it.qty,ing.price||'',ing.price?Math.round(ing.price*it.qty):''];});
+  const matRows=(t.matItems||[]).map(it=>{const mat=getMat(it.matId);return[mat.name||'','資材',mat.unit||'',it.qty,mat.price||'',mat.price?Math.round(mat.price*it.qty):''];});
+  const total=t.items.reduce((s,it)=>{const ing=getIng(it.ingId);return s+(ing.price||0)*it.qty;},0)+(t.matItems||[]).reduce((s,it)=>{const mat=getMat(it.matId);return s+(mat.price||0)*it.qty;},0);
+  dlCSV([['発注書'],['発注日',today],['仕入れ先',t.supplier||''],[''],['品目名','種別','単位','発注量','単価','合計'],...ingRows,...matRows,[''],['合計','','','','',Math.round(total)]],`発注書_${t.name}.csv`);
+}
+function dlCSV(rows,fname){
+  const bom='\uFEFF';const csv=bom+rows.map(r=>r.map(v=>`"${String(v===undefined||v===null?'':v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download=fname;a.click();
+}
+function downloadSampleCSV(){dlCSV([['食材名','カテゴリ','仕入れ金額（円）','内容量','単位','在庫数','最低在庫数','1個あたり使用量'],['薄力粉','粉・砂糖','180','1000','g','3000','800','80'],['卵','乳製品','300','12','個','30','10','0.5'],['バター','乳製品','320','100','g','400','150','12']],'食材マスタ_サンプル.csv');}
+function downloadSampleMatCSV(){dlCSV([['資材名','カテゴリ','仕入れ金額（円）','内容量','単位','在庫数','最低在庫数','1販売あたり使用数'],['テイクアウト袋','包材','500','100','枚','200','50','1'],['ワックスペーパー','包材','300','200','枚','300','100','2'],['木製フォーク','カトラリー','400','100','本','150','50','1']],'資材マスタ_サンプル.csv');}
+
+function parseCSVLine(line){const result=[];let cur='';let inQ=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else{inQ=!inQ;}}else if(c===','&&!inQ){result.push(cur.trim());cur='';}else{cur+=c;}}result.push(cur.trim());return result;}
+
+function importFromCSV(event,isMat){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const text=e.target.result.replace(/^\uFEFF/,'');
+      const lines=text.split(/\r?\n/).filter(l=>l.trim());
+      let added=0,updated=0,skipped=0;
+      lines.slice(1).forEach(line=>{
+        const cols=parseCSVLine(line);if(cols.length<5)return;
+        const[name,cat,costStr,volumeStr,unit,stockStr,minStockStr,usageStr]=cols;
+        if(!name)return;
+        const cost=parseFloat(costStr)||0,vol=parseFloat(volumeStr)||0;
+        const price=(cost>0&&vol>0)?+(cost/vol).toFixed(4):0;
+        if(!price){skipped++;return;}
+        const arr=isMat?materials:ingredients;
+        const existing=arr.find(x=>x.name===name);
+        if(existing){
+          if(cat)existing.cat=cat;existing.price=price;if(unit)existing.unit=unit;
+          if(stockStr!=='')existing.stock=parseFloat(stockStr)||existing.stock;
+          if(minStockStr!=='')existing.minStock=parseFloat(minStockStr)||existing.minStock;
+          if(usageStr!=='')existing.usagePerUnit=parseFloat(usageStr)||existing.usagePerUnit;
+          updated++;
+        }else{
+          const id=arr.length?Math.max(...arr.map(x=>x.id))+1:1;
+          arr.push({id,name,cat:cat||(isMat?'包材':'その他'),unit:unit||(isMat?'枚':'g'),price,stock:parseFloat(stockStr)||0,minStock:parseFloat(minStockStr)||0,usagePerUnit:parseFloat(usageStr)||0});
+          added++;
+        }
+      });
+      if(isMat)saveMat();else save();render();
+      const skipMsg=skipped?`\nスキップ（単価計算不可）: ${skipped}件`:'';
+      alert(`取込完了！ 新規追加: ${added}件 / 更新: ${updated}件${skipMsg}`);
+    }catch(err){alert('取込に失敗しました。フォーマットを確認してください。');}
+  };
+  reader.readAsText(file,'UTF-8');event.target.value='';
+}
+function importIngredients(event){importFromCSV(event,false);}
+function importMaterials(event){importFromCSV(event,true);}
+
+
+
+// ---- レシピカード ----
+let rcIngRows=[],rcMatRows=[],rcStepRows=[];
+
+
+// ---- ベースレシピ ----
+function refreshBaseSelect(){
+  const s=document.getElementById('base-recipe-select');
+  if(!s)return;
+  s.innerHTML='<option value="">— 選択してください —</option>'+
+    recipeCards.map(rc=>`<option value="${rc.id}">${rc.menuName}</option>`).join('');
+}
+
+function loadBaseRecipe(){
+  const id=parseInt(document.getElementById('base-recipe-select').value);
+  if(!id){alert('読み込むベースレシピを選んでください');return;}
+  const base=recipeCards.find(r=>r.id===id);
+  if(!base)return;
+  if(rcIngRows.length||rcMatRows.length||rcStepRows.length){
+    if(!confirm(`「${base.menuName}」の内容を読み込みます。\n現在入力中の食材・資材・手順は上書きされます。`))return;
+  }
+  // ベースの内容をコピー
+  rcIngRows=(base.ings||[]).map(r=>({...r}));
+  rcMatRows=(base.mats||[]).map(r=>({...r}));
+  rcStepRows=(base.steps||[]).map(s=>({...s}));
+  renderRecipeSheetRows();
+  // ベースセレクトをリセット
+  document.getElementById('base-recipe-select').value='';
+  // 「読み込みました」トースト
+  showToast(`「${base.menuName}」を読み込みました。追加材料を編集してください。`);
+}
+
+function openAddRecipeSheet(){
+  document.getElementById('recipe-sheet-title').textContent='レシピを追加';
+  document.getElementById('recipe-edit-id').value='';
+  document.getElementById('recipe-menu-name').value='';
+  document.getElementById('recipe-price').value='';
+  document.getElementById('recipe-note').value='';
+  document.getElementById('recipe-category').value='フード';
+  rcIngRows=[];rcMatRows=[];rcStepRows=[];
+  renderRecipeSheetRows();
+  refreshBaseSelect();
+  document.getElementById('base-select-wrap').style.display='block';
+  openSheet('sheet-add-recipe');
+}
+
+function openEditRecipeSheet(id){
+  const rc=recipeCards.find(r=>r.id===id);if(!rc)return;
+  document.getElementById('recipe-sheet-title').textContent='レシピを編集';
+  document.getElementById('recipe-edit-id').value=id;
+  document.getElementById('recipe-menu-name').value=rc.menuName;
+  document.getElementById('recipe-price').value=rc.price||'';
+  document.getElementById('recipe-note').value=rc.note||'';
+  rcIngRows=(rc.ings||[]).map(r=>({...r}));
+  rcMatRows=(rc.mats||[]).map(r=>({...r}));
+  rcStepRows=(rc.steps||[]).map(s=>({...s}));
+  renderRecipeSheetRows();
+  refreshBaseSelect();
+  document.getElementById('recipe-category').value=rc.cat||'フード';
+  document.getElementById('base-select-wrap').style.display='block';
+  openSheet('sheet-add-recipe');
+}
+
+function addRecipeSheetIngRow(){
+  if(!ingredients.length){alert('食材を先に登録してください');return;}
+  rcIngRows.push({ingId:ingredients[0].id,qty:0});
+  renderRecipeSheetRows();
+}
+function addRecipeSheetMatRow(){
+  if(!materials.length){alert('資材を先に登録してください');return;}
+  rcMatRows.push({matId:materials[0].id,qty:1});
+  renderRecipeSheetRows();
+}
+function addRecipeStepRow(){
+  rcStepRows.push({text:''});
+  renderRecipeSheetRows();
+}
+
+function renderRecipeSheetRows(){
+  document.getElementById('recipe-ing-rows-s').innerHTML=rcIngRows.map((r,i)=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <select style="flex:1;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;background:var(--bg);color:var(--text)" onchange="rcIngRows[${i}].ingId=parseInt(this.value)">
+        ${ingredients.map(ing=>`<option value="${ing.id}" ${ing.id===r.ingId?'selected':''}>${ing.name}（${ing.unit}）</option>`).join('')}
+      </select>
+      <input type="number" placeholder="量" style="width:72px;padding:9px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;text-align:center;background:var(--bg);color:var(--text)" value="${r.qty||''}" oninput="rcIngRows[${i}].qty=parseFloat(this.value)||0">
+      <button onclick="rcIngRows.splice(${i},1);renderRecipeSheetRows()" style="width:32px;height:32px;border:none;background:var(--danger-bg);color:var(--danger);border-radius:8px;font-size:16px;cursor:pointer">✕</button>
+    </div>`).join('')||'<div style="font-size:12px;color:var(--text3);padding:6px 0">食材が追加されていません</div>';
+
+  document.getElementById('recipe-mat-rows-s').innerHTML=rcMatRows.map((r,i)=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <select style="flex:1;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;background:var(--bg);color:var(--text)" onchange="rcMatRows[${i}].matId=parseInt(this.value)">
+        ${materials.map(m=>`<option value="${m.id}" ${m.id===r.matId?'selected':''}>${m.name}（${m.unit}）</option>`).join('')}
+      </select>
+      <input type="number" placeholder="数" style="width:72px;padding:9px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;text-align:center;background:var(--bg);color:var(--text)" value="${r.qty||1}" oninput="rcMatRows[${i}].qty=parseFloat(this.value)||0">
+      <button onclick="rcMatRows.splice(${i},1);renderRecipeSheetRows()" style="width:32px;height:32px;border:none;background:var(--danger-bg);color:var(--danger);border-radius:8px;font-size:16px;cursor:pointer">✕</button>
+    </div>`).join('')||'<div style="font-size:12px;color:var(--text3);padding:6px 0">資材が追加されていません</div>';
+
+  document.getElementById('recipe-steps-rows').innerHTML=rcStepRows.map((s,i)=>`
+    <div style="display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div style="width:22px;height:22px;background:var(--accent);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:4px">${i+1}</div>
+      <textarea class="field-textarea" style="flex:1;min-height:52px" placeholder="手順を入力..." oninput="rcStepRows[${i}].text=this.value">${s.text||''}</textarea>
+      <button onclick="rcStepRows.splice(${i},1);renderRecipeSheetRows()" style="width:32px;height:32px;border:none;background:var(--danger-bg);color:var(--danger);border-radius:8px;font-size:16px;cursor:pointer;flex-shrink:0;margin-top:2px">✕</button>
+    </div>`).join('')||'<div style="font-size:12px;color:var(--text3);padding:6px 0">手順が追加されていません</div>';
+}
+
+function saveRecipeCard(){
+  const menuName=document.getElementById('recipe-menu-name').value.trim();
+  if(!menuName){alert('メニュー名を入力してください');return;}
+  const price=parseFloat(document.getElementById('recipe-price').value)||0;
+  const note=document.getElementById('recipe-note').value.trim();
+  const cat=document.getElementById('recipe-category').value||'フード';
+  const ings=rcIngRows.filter(r=>r.qty>0);
+  const mats=rcMatRows.filter(r=>r.qty>0);
+  const steps=rcStepRows.filter(s=>s.text.trim());
+
+  const editId=parseInt(document.getElementById('recipe-edit-id').value)||0;
+  if(editId){
+    // 編集
+    const rc=recipeCards.find(r=>r.id===editId);
+    if(rc){rc.menuName=menuName;rc.price=price;rc.note=note;rc.cat=cat;rc.ings=ings;rc.mats=mats;rc.steps=steps;}
+  } else {
+    // 新規
+    const id=recipeCards.length?Math.max(...recipeCards.map(r=>r.id))+1:1;
+    recipeCards.push({id,menuName,price,note,cat,ings,mats,steps});
+  }
+
+  // 原価タブのrecipesにも同期（食材・資材の紐付けのみ）
+  syncRecipeCardToRecipes(menuName,price,ings,mats,editId);
+
+  saveRecipeCards();saveRec();
+  closeSheet('sheet-add-recipe');render();
+}
+
+function syncRecipeCardToRecipes(menuName,price,ings,mats,editId){
+  // 既存レシピを名前で探す
+  const existing=recipes.find(r=>r.name===menuName);
+  const items=ings.map(r=>({ingId:r.ingId,qty:r.qty}));
+  const matItems=mats.map(r=>({matId:r.matId,qty:r.qty}));
+  if(existing){
+    existing.price=price;existing.items=items;existing.matItems=matItems;
+  } else {
+    const id=recipes.length?Math.max(...recipes.map(r=>r.id))+1:1;
+    recipes.push({id,name:menuName,price,items,matItems});
+  }
+}
+
+function toggleRecipeCard(id){
+  const body=document.getElementById('rc-body-'+id);
+  if(body) body.classList.toggle('open');
+}
+
+
+// ---- レシピCSV ----
+function downloadSampleRecipeCSV(){
+  const rows=[
+    ['メニュー名','販売価格','メモ',
+     '食材名1','使用量1','食材名2','使用量2','食材名3','使用量3','食材名4','使用量4','食材名5','使用量5',
+     '----',
+     '手順1','手順2','手順3','手順4','手順5'],
+    ['プレーンワッフル','480','乳製品含む。常温3時間まで。',
+     '薄力粉','80','卵','0.5','バター','12','牛乳','40','','',
+     '----',
+     'ボウルに薄力粉・砂糖・塩を合わせる','卵・牛乳・溶かしバターを加えてよく混ぜる','ワッフルメーカーを予熱し生地を流し込む','3〜4分焼いて取り出す',''],
+    ['チーズワッフル','520','','薄力粉','80','卵','0.5','バター','12','牛乳','40','プロセスチーズ','5',
+     '----',
+     '生地を作る（プレーンと同様）','チーズを混ぜ込む','ワッフルメーカーで焼く','',''],
+  ];
+  dlCSV(rows,'レシピ_サンプル.csv');
+}
+
+function exportRecipeCSV(){
+  const MAX_ING=10, MAX_STEP=10;
+  const header=['メニュー名','販売価格','メモ'];
+  for(let i=1;i<=MAX_ING;i++) header.push('食材名'+i,'使用量'+i);
+  header.push('----');
+  for(let i=1;i<=MAX_STEP;i++) header.push('手順'+i);
+
+  const rows=[header,...recipeCards.map(rc=>{
+    const row=[rc.menuName, rc.price, rc.note||''];
+    for(let i=0;i<MAX_ING;i++){
+      const it=rc.ings[i];
+      const ing=it?getIng(it.ingId):{};
+      row.push(it?(ing.name||''):'', it?it.qty:'');
+    }
+    row.push('----');
+    for(let i=0;i<MAX_STEP;i++){
+      row.push(rc.steps[i]?rc.steps[i].text:'');
+    }
+    return row;
+  })];
+  dlCSV(rows,'レシピ一覧.csv');
+}
+
+function importRecipeCSV(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const text=e.target.result.replace(/^\uFEFF/,'');
+      const lines=text.split(/\r?\n/).filter(l=>l.trim());
+      if(lines.length<2){alert('データがありません');return;}
+
+      // ヘッダー行から区切り列の位置を取得
+      const header=parseCSVLine(lines[0]);
+      const sepIdx=header.findIndex(h=>h.trim()==='----');
+
+      let added=0, updated=0, skipped=0;
+      lines.slice(1).forEach(line=>{
+        const cols=parseCSVLine(line);
+        if(!cols[0]||!cols[0].trim())return;
+
+        const menuName=cols[0].trim();
+        const price=parseFloat(cols[1])||0;
+        const note=cols[2]||'';
+
+        // 食材を解析（列3〜区切り列の前まで、2列ペア）
+        const ings=[];
+        const ingEnd=sepIdx>0?sepIdx:Math.min(23, cols.length);
+        for(let i=3;i<ingEnd-1;i+=2){
+          const ingName=(cols[i]||'').trim();
+          const qty=parseFloat(cols[i+1])||0;
+          if(!ingName||!qty)continue;
+          // 食材マスタから名前で検索（部分一致も許容）
+          const ing=ingredients.find(x=>x.name===ingName||x.name.includes(ingName)||ingName.includes(x.name));
+          if(ing) ings.push({ingId:ing.id, qty});
+          else skipped++;
+        }
+
+        // 手順を解析（区切り列の後）
+        const steps=[];
+        if(sepIdx>0){
+          for(let i=sepIdx+1;i<cols.length;i++){
+            const txt=(cols[i]||'').trim();
+            if(txt) steps.push({text:txt});
+          }
+        }
+
+        // 既存レシピを名前で探して更新 or 新規追加
+        const existing=recipeCards.find(r=>r.menuName===menuName);
+        if(existing){
+          existing.price=price;existing.note=note;
+          if(ings.length) existing.ings=ings;
+          if(steps.length) existing.steps=steps;
+          syncRecipeCardToRecipes(menuName,price,ings,existing.mats||[],existing.id);
+          updated++;
+        } else {
+          const id=recipeCards.length?Math.max(...recipeCards.map(r=>r.id))+1:1;
+          recipeCards.push({id,menuName,price,note,ings,mats:[],steps});
+          syncRecipeCardToRecipes(menuName,price,ings,[],0);
+          added++;
+        }
+      });
+
+      saveRecipeCards();saveRec();render();
+      const skipMsg=skipped?`\n食材マスタ未登録でスキップ: ${skipped}件`:'';
+      alert(`取込完了！\n新規追加: ${added}件 / 更新: ${updated}件${skipMsg}`);
+    }catch(err){
+      alert('取込に失敗しました。フォーマットを確認してください。\nエラー: '+err.message);
+    }
+  };
+  reader.readAsText(file,'UTF-8');
+  event.target.value='';
+}
+let recipeCatFilter='全て';
+
+function setRecipeCatFilter(cat){
+  recipeCatFilter=cat;
+  renderRecipeTab();
+}
+
+function renderRecipeTab(){
+  // カテゴリタブを描画
+  const cats=['全て',...new Set(recipeCards.map(rc=>rc.cat||'フード'))];
+  document.getElementById('recipe-cat-tabs').innerHTML=cats.map(c=>
+    `<button class="cat-tab${recipeCatFilter===c?' active':''}" data-cat="${c}" onclick="setRecipeCatFilter('${c}')">${c==='全て'?'🍽 全て':c==='フード'?'🧇 フード':c==='ドリンク'?'☕ ドリンク':c}</button>`
+  ).join('');
+
+  const filtered=recipeCatFilter==='全て'?recipeCards:recipeCards.filter(rc=>(rc.cat||'フード')===recipeCatFilter);
+
+  if(!filtered.length){
+    document.getElementById('recipe-list').innerHTML=`<div class="empty-state">${recipeCatFilter}のレシピがありません</div>`;
+    return;
+  }
+  document.getElementById('recipe-list').innerHTML=filtered.map(rc=>{
+    // 材料費計算
+    const ingCost=rc.ings.reduce((s,r)=>{const ing=getIng(r.ingId);return s+(ing.price||0)*r.qty;},0);
+    const matCost=rc.mats.reduce((s,r)=>{const mat=getMat(r.matId);return s+(mat.price||0)*r.qty;},0);
+    const total=ingCost+matCost;
+    const rate=rc.price>0?(total/rc.price*100):0;
+    const rateCls=rate<30?'cost-good':rate<40?'cost-warn':'cost-bad';
+
+    return `<div class="recipe-card">
+      <div class="recipe-card-head" onclick="toggleRecipeCard(${rc.id})">
+        <div>
+          <h3>${rc.menuName}</h3>
+          <div class="recipe-price">売価 ¥${rc.price.toLocaleString()} ／ 原価 ¥${Math.round(total)} <span class="${rateCls}">${rate.toFixed(1)}%</span></div>
+          ${rc.note?`<div style="font-size:11px;color:var(--text3);margin-top:3px">${rc.note}</div>`:''}
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
+          <button class="btn btn-secondary btn-sm btn-icon" onclick="event.stopPropagation();openEditRecipeSheet(${rc.id})">✏️</button>
+          <button class="btn btn-danger-soft btn-sm btn-icon" onclick="event.stopPropagation();delRecipeCard(${rc.id})">🗑</button>
+          <span style="color:var(--text3);font-size:18px">›</span>
+        </div>
+      </div>
+      <div class="recipe-card-body" id="rc-body-${rc.id}">
+
+        <!-- 個数計算機 -->
+        <div class="recipe-calc-box">
+          <label>🔢 何個分の材料を計算しますか？</label>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <input type="number" min="1" value="1" style="width:80px;padding:8px;border:1.5px solid var(--border2);border-radius:8px;font-size:20px;font-weight:700;text-align:center;background:var(--surface);color:var(--text)" oninput="renderRcCalc(${rc.id},this.value)" id="rc-qty-${rc.id}">
+            <span style="font-size:14px;color:var(--text2)">個分</span>
+          </div>
+          <div id="rc-calc-${rc.id}">
+            ${buildRcCalcHtml(rc,1)}
+          </div>
+        </div>
+
+        <!-- 食材一覧 -->
+        ${rc.ings.length?`<div class="recipe-section-title">食材</div>
+        ${rc.ings.map(r=>{const ing=getIng(r.ingId);return`<div class="recipe-ing-row"><span>${ing.name||'—'}</span><span style="font-weight:600">${r.qty}${ing.unit||''} <span style="font-size:11px;color:var(--text3)">¥${Math.round((ing.price||0)*r.qty)}</span></span></div>`;}).join('')}`:''}
+
+        <!-- 資材一覧 -->
+        ${rc.mats.length?`<div class="recipe-section-title">資材</div>
+        ${rc.mats.map(r=>{const mat=getMat(r.matId);return`<div class="recipe-ing-row"><span>${mat.name||'—'} <span class="mat-tag">資材</span></span><span style="font-weight:600">${r.qty}${mat.unit||''} <span style="font-size:11px;color:var(--text3)">¥${Math.round((mat.price||0)*r.qty)}</span></span></div>`;}).join('')}`:''}
+
+        <!-- 作り方 -->
+        ${rc.steps.length?`<div class="recipe-section-title">作り方</div>
+        ${rc.steps.map((s,i)=>`<div class="recipe-step"><div class="recipe-step-num">${i+1}</div><div style="flex:1;line-height:1.6">${s.text.replace(/\n/g,'<br>')}</div></div>`).join('')}`:''}
+
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// 食材名判定
+function isYeast(name){ return /ドライイースト|イースト|yeast/i.test(name||''); }
+function isFlour(name){ return /強力粉|flour/i.test(name||''); }
+
+// 強力粉量（g）からイースト比率を返す
+function yeastRatio(flourG){
+  if(flourG < 500)  return 0.0173; // 1.73%
+  if(flourG < 800)  return 0.015;  // 1.50%
+  if(flourG < 1500) return 0.012;  // 1.20%
+  return 0.010;                     // 1.00%
+}
+
+function buildRcCalcHtml(rc,qty){
+  qty=parseFloat(qty)||1;
+
+  // 強力粉の総量を計算
+  const flourRow=rc.ings.find(r=>isFlour(getIng(r.ingId).name));
+  const flourTotal=flourRow ? flourRow.qty*qty : 0;
+  const ratio=yeastRatio(flourTotal);
+  const yeastCalc=flourTotal>0 ? +(flourTotal*ratio).toFixed(2) : null;
+
+  // 各食材の必要量を計算
+  let ingCost=0;
+  const ingRows=rc.ings.map(r=>{
+    const ing=getIng(r.ingId);
+    const baseQty=+(r.qty*qty).toFixed(2);
+    const isY=isYeast(ing.name);
+    // イーストは強力粉がある場合のみ自動計算で上書き
+    const displayQty=isY&&yeastCalc!==null ? yeastCalc : baseQty;
+    ingCost+=(ing.price||0)*displayQty;
+
+    const badge=isY&&yeastCalc!==null
+      ? `<span style="font-size:10px;background:var(--warn-bg);color:var(--warn);border-radius:4px;padding:1px 5px;margin-left:4px">粉量×${(ratio*100).toFixed(2)}%</span>`
+      : '';
+    return `<div class="recipe-calc-row"><span>${ing.name||'—'}${badge}</span><span style="font-weight:${isY?'700':'400'};color:${isY?'var(--warn)':'inherit'}">${displayQty}${ing.unit||''}</span></div>`;
+  });
+
+  const matCost=rc.mats.reduce((s,r)=>{const mat=getMat(r.matId);return s+(mat.price||0)*r.qty*qty;},0);
+  const matRows=rc.mats.map(r=>{
+    const mat=getMat(r.matId);
+    return`<div class="recipe-calc-row"><span>${mat.name||'—'} <span class="mat-tag">資材</span></span><span>${+(r.qty*qty).toFixed(2)}${mat.unit||''}</span></div>`;
+  });
+
+  const total=ingCost+matCost;
+
+  // イースト調整バナー
+  let yeastInfo='';
+  if(flourTotal>0){
+    const pct=(ratio*100).toFixed(2);
+    const color=ratio>=0.0173?'var(--ok)':ratio>=0.012?'var(--warn)':'var(--accent)';
+    yeastInfo=`<div style="background:var(--surface2);border-radius:6px;padding:7px 10px;margin-bottom:8px;font-size:12px">
+      🍞 強力粉 <strong>${Math.round(flourTotal)}g</strong> → イースト <strong style="color:${color}">${yeastCalc}g（粉量×${pct}%）</strong>
+    </div>`;
+  }
+
+  return yeastInfo + ingRows.join('') + matRows.join('') +
+    `<div class="recipe-calc-row total"><span>合計原価</span><span>¥${Math.round(total).toLocaleString()}</span></div>
+    <div class="recipe-calc-row" style="color:var(--ok);font-weight:700"><span>粗利（×${qty}個）</span><span>¥${Math.round((rc.price*qty)-total).toLocaleString()}</span></div>`;
+}
+
+function renderRcCalc(id,qty){
+  const rc=recipeCards.find(r=>r.id===id);if(!rc)return;
+  const el=document.getElementById('rc-calc-'+id);
+  if(el) el.innerHTML=buildRcCalcHtml(rc,qty);
+}
+
+function delRecipeCard(id){
+  if(!confirm('このレシピを削除しますか？'))return;
+  const rc=recipeCards.find(r=>r.id===id);
+  if(rc){
+    // 原価タブからも削除
+    recipes=recipes.filter(r=>r.name!==rc.menuName);
+  }
+  recipeCards=recipeCards.filter(r=>r.id!==id);
+  saveRecipeCards();saveRec();render();
+}
+
+// ---- 売上 ----
+function refreshSaleMenu(){
+  const s=document.getElementById('sale-menu');
+  if(!s)return;
+  s.innerHTML=recipes.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');
+  s.onchange=()=>updateSaleCostPreview();
+  updateSaleCostPreview();
+}
+
+function updateSaleCostPreview(){
+  const recId=parseInt(document.getElementById('sale-menu')?.value);
+  const qty=parseFloat(document.getElementById('sale-qty')?.value)||1;
+  const rec=recipes.find(r=>r.id===recId);
+  const el=document.getElementById('sale-cost-preview');
+  if(!rec||!el){if(el)el.style.display='none';return;}
+  const{ingCost,matCost,total}=calcTotalCost(rec);
+  el.style.display='block';
+  el.innerHTML=`<div style="display:flex;justify-content:space-between"><span>売上</span><span style="font-weight:700">¥${(rec.price*qty).toLocaleString()}</span></div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px"><span>原価（×${qty}）</span><span>¥${Math.round(total*qty).toLocaleString()}</span></div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px;color:var(--ok);font-weight:700"><span>粗利</span><span>¥${Math.round((rec.price-total)*qty).toLocaleString()}</span></div>`;
+}
+
+function deductStock(rec, qty){
+  // 食材を減算
+  rec.items.forEach(it=>{
+    const ing=ingredients.find(i=>i.id===it.ingId);
+    if(ing) ing.stock=Math.max(0, +(ing.stock - it.qty*qty).toFixed(4));
+  });
+  // 資材を減算
+  (rec.matItems||[]).forEach(it=>{
+    const mat=materials.find(m=>m.id===it.matId);
+    if(mat) mat.stock=Math.max(0, +(mat.stock - it.qty*qty).toFixed(4));
+  });
+}
+
+function addSale(){
+  const date=document.getElementById('sale-date').value;
+  const recId=parseInt(document.getElementById('sale-menu').value);
+  const qty=parseFloat(document.getElementById('sale-qty').value)||0;
+  if(!date||!recId||qty<=0){alert('日付・メニュー・販売数を入力してください');return;}
+  const rec=recipes.find(r=>r.id===recId);
+  if(!rec){alert('メニューが見つかりません');return;}
+  const{ingCost,matCost,total}=calcTotalCost(rec);
+  const id=sales.length?Math.max(...sales.map(s=>s.id))+1:1;
+  sales.push({id,date,menuName:rec.name,qty,revenue:rec.price*qty,ingCost:ingCost*qty,matCost:matCost*qty});
+  deductStock(rec,qty);
+  save();saveMat();saveSales();
+  closeSheet('sheet-add-sale');render();
+  document.getElementById('sale-qty').value='';
+  alert(`「${rec.name}」×${qty}個を記録しました。在庫を減算しました。`);
+}
+
+function importSquareCSV(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const text=e.target.result.replace(/^\uFEFF/,'');
+      const lines=text.split(/\r?\n/).filter(l=>l.trim());
+      if(lines.length<2){alert('データがありません');return;}
+
+      // ヘッダー行を解析してSquareのCSV形式を判定
+      const header=parseCSVLine(lines[0]).map(h=>h.trim());
+      // Squareの列名候補（日本語・英語両対応）
+      const nameIdx = header.findIndex(h=>/商品名|品目名|item name|description/i.test(h));
+      const qtyIdx  = header.findIndex(h=>/数量|qty|quantity|count/i.test(h));
+      const dateIdx = header.findIndex(h=>/日付|date|取引日/i.test(h));
+
+      if(nameIdx<0||qtyIdx<0){
+        alert('Squareの品目別売上CSVを使用してください。\n\n対応列：商品名（またはItem Name）、数量（またはQty）が必要です。');
+        return;
+      }
+
+      let matched=0,unmatched=[],totalDeducted=0;
+      const dateGroups={};
+
+      lines.slice(1).forEach(line=>{
+        const cols=parseCSVLine(line);
+        if(cols.length<=Math.max(nameIdx,qtyIdx))return;
+        const menuName=cols[nameIdx].trim();
+        const qty=parseFloat(cols[qtyIdx])||0;
+        const date=dateIdx>=0?cols[dateIdx].trim().split(' ')[0]:new Date().toISOString().split('T')[0];
+        if(!menuName||qty<=0)return;
+
+        // メニュー名で照合（部分一致も許容）
+        const rec=recipes.find(r=>
+          r.name===menuName ||
+          r.name.includes(menuName) ||
+          menuName.includes(r.name)
+        );
+
+        if(rec){
+          const{ingCost,matCost}=calcTotalCost(rec);
+          const id=sales.length?Math.max(...sales.map(s=>s.id))+1:1;
+          sales.push({id,date,menuName:rec.name,qty,revenue:rec.price*qty,ingCost:ingCost*qty,matCost:matCost*qty});
+          deductStock(rec,qty);
+          matched++;
+          totalDeducted+=qty;
+          if(!dateGroups[date])dateGroups[date]=[];
+          dateGroups[date].push(`${rec.name}×${qty}`);
+        } else {
+          if(!unmatched.includes(menuName))unmatched.push(menuName);
+        }
+      });
+
+      save();saveMat();saveSales();render();
+
+      let msg=`取込完了！\n\n✅ 照合成功: ${matched}品目（合計${totalDeducted}個）\n在庫を自動減算しました。`;
+      if(unmatched.length>0){
+        msg+=`\n\n⚠️ 照合できなかった商品（${unmatched.length}件）:\n${unmatched.join('、')}\n\nアプリのメニュー名と一致させてください。`;
+      }
+      alert(msg);
+    }catch(err){alert('取込に失敗しました。Square品目別売上CSVを使用してください。\nエラー: '+err.message);}
+  };
+  reader.readAsText(file,'UTF-8');
+  event.target.value='';
+}
+
+function renderSales(){
+  // 日別集計
+  const byDate={};
+  sales.forEach(s=>{
+    if(!byDate[s.date])byDate[s.date]={revenue:0,cost:0,items:[]};
+    byDate[s.date].revenue+=s.revenue||0;
+    byDate[s.date].cost+=(s.ingCost||0)+(s.matCost||0);
+    byDate[s.date].items.push(`${s.menuName}×${s.qty}`);
+  });
+  const dates=Object.keys(byDate).sort().reverse();
+
+  if(!dates.length){
+    document.getElementById('sales-daily').innerHTML='';
+    document.getElementById('sales-list').innerHTML='<div class="empty-state">売上記録がありません<br><span style="font-size:11px">Square CSVを取込むか、手動で記録してください</span></div>';
+    return;
+  }
+
+  // 直近7日の集計カード
+  const totalRev=sales.reduce((s,x)=>s+(x.revenue||0),0);
+  const totalCost=sales.reduce((s,x)=>s+(x.ingCost||0)+(x.matCost||0),0);
+  const totalProfit=totalRev-totalCost;
+  document.getElementById('sales-daily').innerHTML=`
+    <div class="metrics" style="margin-bottom:12px">
+      <div class="metric"><div class="metric-val" style="color:var(--accent)">¥${Math.round(totalRev/1000)}k</div><div class="metric-lbl">累計売上</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--danger)">¥${Math.round(totalCost/1000)}k</div><div class="metric-lbl">累計原価</div></div>
+      <div class="metric"><div class="metric-val" style="color:var(--ok)">¥${Math.round(totalProfit/1000)}k</div><div class="metric-lbl">累計粗利</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📅 日別集計</div>
+      ${dates.map(date=>{
+        const d=byDate[date];
+        const profit=d.revenue-d.cost;
+        const margin=d.revenue>0?(profit/d.revenue*100):0;
+        return`<div class="list-row">
+          <div class="list-row-main">
+            <div class="list-row-name">${date}</div>
+            <div class="list-row-sub">${d.items.join('、')}</div>
+          </div>
+          <div style="text-align:right;flex-shrink:0">
+            <div style="font-size:13px;font-weight:700">¥${Math.round(d.revenue).toLocaleString()}</div>
+            <div style="font-size:11px;color:${margin>=60?'var(--ok)':margin>=50?'var(--warn)':'var(--danger)'}">粗利率 ${margin.toFixed(0)}%</div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+
+  // 明細リスト
+  document.getElementById('sales-list').innerHTML=`<div class="card">
+    <div class="card-title">📋 売上明細</div>
+    ${[...sales].reverse().map(s=>`
+      <div class="list-row">
+        <div class="list-row-main">
+          <div class="list-row-name">${s.menuName} × ${s.qty}個</div>
+          <div class="list-row-sub">${s.date} ／ 売上 ¥${Math.round(s.revenue).toLocaleString()} ／ 原価 ¥${Math.round((s.ingCost||0)+(s.matCost||0)).toLocaleString()}</div>
+        </div>
+        <button class="btn btn-danger-soft btn-sm btn-icon" onclick="delSale(${s.id})">🗑</button>
+      </div>`).join('')}
+  </div>`;
+}
+
+function delSale(id){
+  if(!confirm('この売上記録を削除しますか？（在庫は戻りません）'))return;
+  sales=sales.filter(s=>s.id!==id);
+  saveSales();render();
+}
+
+// render
+function render(){renderDashboard();renderIngredients();renderMaterials();renderRecipeTab();renderRecipes();renderInventory();renderOrders();renderSales();}
+
+// 初期化
+let ingredients=[],materials=[],recipes=[],orders=[],templates=[],sales=[],recipeCards=[];
+
+function showSyncBanner(show){
+  const b=document.getElementById('sync-banner');
+  if(b) b.style.display=show?'flex':'none';
+}
+
+async function syncToGAS(){
+  showLoading('スプレッドシートに同期中...');
+  try{
+    await Promise.all([
+      gasPost('食材',ingToRows(ingredients)),
+      gasPost('資材',matToRows(materials)),
+      gasPost('レシピ',recToRows(recipes)),
+      gasPost('仕入れ',ordToRows(orders)),
+      gasPost('テンプレート',tmplToRows(templates)),
+      gasPost('売上',salesToRows(sales)),
+      gasPost('レシピカード',rcToRows(recipeCards)),
+    ]);
+    useLocal=false;
+    showSyncBanner(false);
+    showToast('スプレッドシートに同期しました ✓');
+  }catch(e){
+    showToast('まだ接続できません。後でお試しください',false);
+  }finally{hideLoading();}
+}
+
+const DEFAULT_INGREDIENTS=[
+  {id:1,name:'コーヒー豆',cat:'コーヒー',unit:'g',price:5,usagePerUnit:20,stock:600,minStock:200},
+  {id:2,name:'牛乳',cat:'乳製品',unit:'ml',price:0.2,usagePerUnit:200,stock:4000,minStock:1000},
+  {id:3,name:'生クリーム',cat:'乳製品',unit:'ml',price:1,usagePerUnit:30,stock:180,minStock:200},
+  {id:4,name:'バニラシロップ',cat:'シロップ',unit:'ml',price:2,usagePerUnit:15,stock:500,minStock:150},
+  {id:5,name:'チョコレートソース',cat:'シロップ',unit:'ml',price:2,usagePerUnit:20,stock:120,minStock:200},
+  {id:6,name:'砂糖',cat:'粉・砂糖',unit:'g',price:0.2,usagePerUnit:10,stock:1500,minStock:400},
+  {id:7,name:'抹茶パウダー',cat:'粉・砂糖',unit:'g',price:5,usagePerUnit:8,stock:90,minStock:100},
+];
+const DEFAULT_MATERIALS=[
+  {id:1,name:'テイクアウトカップ（M）',cat:'包材',unit:'個',price:15,usagePerUnit:1,stock:250,minStock:100},
+  {id:2,name:'テイクアウトカップ（L）',cat:'包材',unit:'個',price:18,usagePerUnit:1,stock:150,minStock:80},
+  {id:3,name:'カップ蓋',cat:'包材',unit:'個',price:5,usagePerUnit:1,stock:80,minStock:150},
+  {id:4,name:'ストロー',cat:'包材',unit:'本',price:3,usagePerUnit:1,stock:400,minStock:200},
+];
+const DEFAULT_RECIPES=[
+  {id:1,name:'カフェラテ',price:500,items:[{ingId:1,qty:20},{ingId:2,qty:200}],matItems:[{matId:1,qty:1},{matId:3,qty:1}]},
+  {id:2,name:'バニララテ',price:550,items:[{ingId:1,qty:20},{ingId:2,qty:200},{ingId:4,qty:15}],matItems:[{matId:1,qty:1},{matId:3,qty:1}]},
+  {id:3,name:'チョコラテ',price:550,items:[{ingId:1,qty:20},{ingId:2,qty:180},{ingId:5,qty:20}],matItems:[{matId:2,qty:1},{matId:3,qty:1}]},
+  {id:4,name:'抹茶ラテ',price:580,items:[{ingId:7,qty:8},{ingId:2,qty:200},{ingId:6,qty:10}],matItems:[{matId:2,qty:1},{matId:3,qty:1}]},
+];
+const DEFAULT_TEMPLATES=[
+  {id:1,name:'週次コーヒー豆発注',supplier:'○○コーヒー商事',items:[{ingId:1,qty:1000}],matItems:[]},
+  {id:2,name:'週次包材発注',supplier:'△△包材店',items:[],matItems:[{matId:1,qty:200},{matId:2,qty:100},{matId:3,qty:300},{matId:4,qty:300}]},
+];
+const DEFAULT_SALES=(()=>{
+  const menus=['カフェラテ','バニララテ','チョコラテ','抹茶ラテ'];
+  const prices=[500,550,550,580];
+  const costs=[130,160,150,120];
+  const today=new Date();
+  const arr=[];
+  let id=1;
+  for(let d=6;d>=0;d--){
+    const dt=new Date(today);dt.setDate(today.getDate()-d);
+    const dateStr=dt.toISOString().split('T')[0];
+    const dayQtys=[10,7,5,4];
+    menus.forEach((m,i)=>{
+      const qty=Math.max(1,dayQtys[i]+Math.floor(Math.random()*4)-1);
+      arr.push({id:id++,date:dateStr,menuName:m,qty,revenue:prices[i]*qty,ingCost:costs[i]*qty,matCost:20*qty});
+    });
+  }
+  return arr;
+})();
+
+function loadFromLocal(){
+  // DEMOモード: 常にサンプルデータをロード
+  ingredients=DEFAULT_INGREDIENTS;
+  materials=DEFAULT_MATERIALS;
+  recipes=DEFAULT_RECIPES;
+  orders=[];
+  templates=DEFAULT_TEMPLATES;
+  sales=DEFAULT_SALES;
+  recipeCards=[];
+}
+
+async function init(){
+  showLoading('データを読み込み中...');
+  document.getElementById('ord-date').value=new Date().toISOString().split('T')[0];
+
+  // まずlocalStorageから即時ロード
+  loadFromLocal();
+  hideLoading();
+  render();
+
+  // DEMOモード: GAS接続なし
+  showToast('デモデータを読み込みました ✓');
+}
+setupNavListeners();
+setupSheetListeners();
+init();
+</script>
+</body>
+</html>
